@@ -8,6 +8,7 @@ class BaseDesafioPygame:
         self.fonte_sub = pygame.font.SysFont("Courier New", 15, bold=True)
         self.fonte_corpo = pygame.font.SysFont("Courier New", 14)
         self.fonte_pequena = pygame.font.SysFont("Courier New", 12, bold=True)
+        self.fundo = None
 
     def _caixa_16bit(self, tela, rect, fundo, borda_externa, borda_interna):
         pygame.draw.rect(tela, fundo, rect, border_radius=4)
@@ -20,6 +21,67 @@ class BaseDesafioPygame:
             tela.blit(surf, surf.get_rect(center=pos))
         else:
             tela.blit(surf, pos)
+
+    # desenha uma setinha para baixo (usada nos menus e caixas de seleção)
+    def _seta_baixo(self, tela, x, y, cor):
+        pygame.draw.polygon(tela, cor, [(x, y), (x + 8, y), (x + 4, y + 5)])
+
+    # desenha uma linha de código com cores (palavras-chave, textos, números e comentários)
+    def _linha_codigo(self, tela, linha, x, y, chaves, cores, comentario):
+        fonte = self.fonte_corpo
+        largura_letra = fonte.size("M")[0]
+
+        # linha inteira de comentário
+        if linha.strip().startswith(comentario):
+            self._texto(tela, linha, fonte, cores["comentario"], (x, y))
+            return
+
+        i = 0
+        while i < len(linha):
+            letra = linha[i]
+
+            # texto entre aspas
+            if letra == '"':
+                fim = linha.find('"', i + 1)
+                if fim == -1:
+                    fim = len(linha) - 1
+                trecho = linha[i:fim + 1]
+                cor = cores["texto"]
+
+            # palavra (letras, números, _ e $)
+            elif letra.isalnum() or letra in "_$":
+                fim = i
+                while fim + 1 < len(linha) and (linha[fim + 1].isalnum() or linha[fim + 1] in "_$"):
+                    fim += 1
+                trecho = linha[i:fim + 1]
+                if trecho in chaves:
+                    cor = cores["chave"]
+                elif trecho.isdigit():
+                    cor = cores["numero"]
+                else:
+                    cor = cores["padrao"]
+
+            # símbolo solto ( ) ; = etc.
+            else:
+                fim = i
+                trecho = letra
+                cor = cores["padrao"]
+
+            if trecho != " ":
+                self._texto(tela, trecho, fonte, cor, (x + i * largura_letra, y))
+            i = fim + 1
+
+    # desenha um editor de código com números de linha
+    def _editor(self, tela, rect, linhas, chaves, cores, comentario, cor_margem, cor_numero):
+        margem = pygame.Rect(rect.x, rect.y, 36, rect.height)
+        pygame.draw.rect(tela, cor_margem, margem)
+        for i in range(len(linhas)):
+            y = rect.y + 8 + i * 18
+            if y + 18 > rect.bottom:
+                return
+            numero = self.fonte_pequena.render(str(i + 1), True, cor_numero)
+            tela.blit(numero, numero.get_rect(topright=(margem.right - 6, y + 2)))
+            self._linha_codigo(tela, linhas[i], margem.right + 8, y, chaves, cores, comentario)
 
     def desenhar(self, tela, eventos=None, teclas=None):
         raise NotImplementedError
@@ -132,41 +194,240 @@ class DikastisPygame(BaseDesafioPygame):
 
 
 class EdaPlaygroundPygame(BaseDesafioPygame):
-    """Fase 3: Painel estilo EDA Playground azul e branco em Pygame."""
+    """Fase 1: simulador de Verilog (estilo EDA Playground) em Pygame."""
+
+    TESTBENCH = [
+        "// Testbench: testa as portas",
+        "module tb;",
+        "  reg a, b;",
+        "  wire y_and, y_xor;",
+        "  porta_and u1 (a, b, y_and);",
+        "  porta_xor u2 (a, b, y_xor);",
+        "",
+        "  initial begin",
+        '    $dumpfile("dump.vcd");',
+        "    $dumpvars(0, tb);",
+        "    a = 0; b = 0; #10;",
+        "    a = 0; b = 1; #10;",
+        "    a = 1; b = 0; #10;",
+        "    a = 1; b = 1; #10;",
+        "    $finish;",
+        "  end",
+        "endmodule",
+    ]
+    DESIGN = [
+        "// Design: portas logicas",
+        "module porta_and (",
+        "  input  a, b,",
+        "  output y",
+        ");",
+        "  assign y = a & b;",
+        "endmodule",
+        "",
+        "module porta_xor (",
+        "  input  a, b,",
+        "  output y",
+        ");",
+        "  assign y = a ^ b;",
+        "endmodule",
+    ]
+    CHAVES = ["module", "endmodule", "input", "output", "reg", "wire", "assign",
+              "initial", "begin", "end", "always", "if", "else",
+              "$dumpfile", "$dumpvars", "$display", "$finish"]
+    CORES = {
+        "padrao": (40, 40, 40),
+        "chave": (119, 0, 136),
+        "texto": (170, 17, 17),
+        "numero": (17, 102, 68),
+        "comentario": (170, 85, 0),
+    }
+    LOG = [
+        "> iverilog -Wall design.sv testbench.sv",
+        "> vvp a.out",
+        "VCD info: dumpfile dump.vcd opened",
+        "t=0   a=0 b=0  and=0 xor=0",
+        "t=10  a=0 b=1  and=0 xor=1",
+        "t=20  a=1 b=0  and=0 xor=1",
+        "t=30  a=1 b=1  and=1 xor=0",
+        "testbench.sv:16: $finish called",
+        "Done",
+    ]
+    # valores dos sinais em cada instante (repetem em loop na onda)
+    SINAIS = [
+        ("a", [0, 0, 1, 1]),
+        ("b", [0, 1, 0, 1]),
+        ("and", [0, 0, 0, 1]),
+        ("xor", [0, 1, 1, 0]),
+    ]
+
+    AZUL = (26, 86, 157)
+    AZUL_CLARO = (66, 133, 204)
 
     def desenhar(self, tela, eventos=None, teclas=None):
-        tela.fill((216, 226, 238))
+        # a parte parada da tela é desenhada uma vez só e guardada
+        if self.fundo is None:
+            self.fundo = pygame.Surface((self.largura, self.altura))
+            self.desenhar_fundo(self.fundo)
+        tela.blit(self.fundo, (0, 0))
 
-        # Barra superior
-        top = pygame.Rect(0, 0, self.largura, 44)
-        pygame.draw.rect(tela, (26, 86, 157), top)
-        self._texto(tela, "EDA PLAYGROUND - DESAFIO FINAL", self.fonte_sub, (255, 255, 255), (16, 13))
+        tempo = pygame.time.get_ticks()
 
-        # Sidebar esquerda
-        side = pygame.Rect(8, 52, 230, self.altura - 60)
-        self._caixa_16bit(tela, side, (255, 255, 255), (30, 58, 95), (74, 144, 226))
-        self._texto(tela, "TOOLS & SIMULATORS", self.fonte_pequena, (26, 86, 157), (side.x + 12, side.y + 14))
-        self._texto(tela, "* Icarus Verilog 12.0", self.fonte_corpo, (30, 41, 59), (side.x + 12, side.y + 42))
-        self._texto(tela, "* Verilator", self.fonte_corpo, (30, 41, 59), (side.x + 12, side.y + 66))
+        # log da simulação aparecendo linha por linha, em loop
+        quantas = (tempo // 700) % (len(self.LOG) + 4)
+        for i in range(min(quantas, len(self.LOG))):
+            if self.LOG[i] == "Done":
+                cor = (22, 128, 61)
+            else:
+                cor = (40, 40, 40)
+            self._texto(tela, self.LOG[i], self.fonte_pequena, cor, (self.log.x + 12, self.log.y + 40 + i * 17))
 
-        # Dois editores lado a lado
-        area_x = side.right + 8
+        # ondas do EPWave andando para a esquerda
+        self.desenhar_ondas(tela, tempo)
+
+    def desenhar_ondas(self, tela, tempo):
+        area = self.onda
+        inicio_x = area.x + 52
+        largura_passo = 46
+        deslocamento = (tempo // 25) % (largura_passo * 4)
+
+        for s in range(len(self.SINAIS)):
+            nome, valores = self.SINAIS[s]
+            base = area.y + 52 + s * 40
+            alto = base - 18
+            self._texto(tela, nome, self.fonte_pequena, (200, 200, 200), (area.x + 10, base - 14))
+
+            y_anterior = 0
+            passo = 0
+            x = inicio_x - deslocamento
+            while x < area.right - 8:
+                valor = valores[passo % 4]
+                if valor == 1:
+                    y = alto
+                else:
+                    y = base
+                x_fim = min(x + largura_passo, area.right - 8)
+                x_ini = max(x, inicio_x)
+                if x_fim > x_ini:
+                    if x_ini == x and passo > 0 and y != y_anterior:
+                        pygame.draw.line(tela, (0, 220, 90), (x_ini, alto), (x_ini, base), 2)
+                    pygame.draw.line(tela, (0, 220, 90), (x_ini, y), (x_fim, y), 2)
+                y_anterior = y
+                passo += 1
+                x += largura_passo
+
+    def desenhar_fundo(self, tela):
+        topo = 50  # a barra de palavras e corações fica em cima
+        tela.fill((232, 236, 241))
+
+        # ---------- barra azul do site ----------
+        barra = pygame.Rect(0, topo, self.largura, 50)
+        pygame.draw.rect(tela, self.AZUL, barra)
+        # logo: nuvem branca com "EDA"
+        pygame.draw.circle(tela, (255, 255, 255), (30, topo + 30), 14)
+        pygame.draw.circle(tela, (255, 255, 255), (48, topo + 22), 16)
+        pygame.draw.circle(tela, (255, 255, 255), (64, topo + 30), 12)
+        pygame.draw.rect(tela, (255, 255, 255), (28, topo + 30, 40, 14))
+        self._texto(tela, "EDA", self.fonte_pequena, self.AZUL, (47, topo + 35), centralizar=True)
+        self._texto(tela, "playground", self.fonte_titulo, (255, 255, 255), (84, topo + 14))
+
+        x = 236
+        for nome in ["New", "Run", "Save"]:
+            botao = pygame.Rect(x, topo + 8, 64, 34)
+            pygame.draw.rect(tela, self.AZUL_CLARO, botao, border_radius=4)
+            self._texto(tela, nome, self.fonte_sub, (255, 255, 255), botao.center, centralizar=True)
+            x += 70
+
+        x = 560
+        for nome in ["Resources", "Help", "Profile"]:
+            self._texto(tela, nome, self.fonte_sub, (255, 255, 255), (x, topo + 17))
+            largura_nome = self.fonte_sub.size(nome)[0]
+            self._seta_baixo(tela, x + largura_nome + 6, topo + 24, (255, 255, 255))
+            x += largura_nome + 40
+
+        # ---------- barra lateral ----------
+        lateral = pygame.Rect(8, topo + 58, 206, self.altura - topo - 66)
+        pygame.draw.rect(tela, (255, 255, 255), lateral)
+        pygame.draw.rect(tela, (200, 208, 218), lateral, 2)
+        x = lateral.x + 12
+        y = lateral.y + 12
+
+        self._texto(tela, "Languages & Libs", self.fonte_sub, self.AZUL, (x, y))
+        self._texto(tela, "Testbench + Design", self.fonte_pequena, (60, 60, 60), (x, y + 26))
+        caixa = pygame.Rect(x, y + 46, lateral.width - 24, 24)
+        pygame.draw.rect(tela, (200, 208, 218), caixa, 1)
+        self._texto(tela, "SystemVerilog", self.fonte_pequena, (40, 40, 40), (caixa.x + 6, caixa.y + 5))
+        self._seta_baixo(tela, caixa.right - 14, caixa.y + 10, (40, 40, 40))
+
+        y += 92
+        self._texto(tela, "Tools & Simulators", self.fonte_sub, self.AZUL, (x, y))
+        caixa = pygame.Rect(x, y + 26, lateral.width - 24, 24)
+        pygame.draw.rect(tela, (200, 208, 218), caixa, 1)
+        self._texto(tela, "Icarus Verilog", self.fonte_pequena, (40, 40, 40), (caixa.x + 6, caixa.y + 5))
+        self._seta_baixo(tela, caixa.right - 14, caixa.y + 10, (40, 40, 40))
+        self._texto(tela, "Compile options", self.fonte_pequena, (60, 60, 60), (x, y + 60))
+        caixa = pygame.Rect(x, y + 78, lateral.width - 24, 24)
+        pygame.draw.rect(tela, (200, 208, 218), caixa, 1)
+        self._texto(tela, "-Wall -g2012", self.fonte_pequena, (40, 40, 40), (caixa.x + 6, caixa.y + 5))
+        marcado = pygame.Rect(x, y + 114, 14, 14)
+        pygame.draw.rect(tela, self.AZUL, marcado)
+        pygame.draw.line(tela, (255, 255, 255), (marcado.x + 3, marcado.y + 7), (marcado.x + 6, marcado.y + 10), 2)
+        pygame.draw.line(tela, (255, 255, 255), (marcado.x + 6, marcado.y + 10), (marcado.x + 11, marcado.y + 3), 2)
+        self._texto(tela, "Open EPWave", self.fonte_pequena, (60, 60, 60), (x + 22, y + 115))
+
+        y += 152
+        self._texto(tela, "Examples", self.fonte_sub, self.AZUL, (x, y))
+        exemplos = ["Portas Logicas", "Meio Somador", "Somador Completo", "Multiplexador",
+                    "Decodificador", "Flip-Flop D", "Contador 4 bits", "Maquina de Estados"]
+        for i in range(len(exemplos)):
+            self._texto(tela, exemplos[i], self.fonte_corpo, self.AZUL_CLARO, (x + 6, y + 28 + i * 22))
+
+        # ---------- editores testbench.sv e design.sv ----------
+        area_x = lateral.right + 8
         area_w = self.largura - area_x - 8
-        metade_w = (area_w - 8) // 2
-        ed_h = self.altura - 220
+        metade = (area_w - 8) // 2
+        for i in range(2):
+            caixa = pygame.Rect(area_x + i * (metade + 8), topo + 58, metade, 372)
+            pygame.draw.rect(tela, (244, 246, 249), caixa)
+            pygame.draw.rect(tela, (200, 208, 218), caixa, 2)
+            if i == 0:
+                nome = "testbench.sv"
+                linhas = self.TESTBENCH
+            else:
+                nome = "design.sv"
+                linhas = self.DESIGN
+            aba = pygame.Rect(caixa.x + 6, caixa.y + 6, 120, 24)
+            pygame.draw.rect(tela, self.AZUL_CLARO, aba, border_radius=3)
+            self._texto(tela, nome, self.fonte_pequena, (255, 255, 255), aba.center, centralizar=True)
+            mais = pygame.Rect(aba.right + 6, aba.y + 3, 18, 18)
+            pygame.draw.rect(tela, self.AZUL_CLARO, mais, 2, border_radius=2)
+            self._texto(tela, "+", self.fonte_sub, self.AZUL_CLARO, mais.center, centralizar=True)
 
-        tb = pygame.Rect(area_x, 52, metade_w, ed_h)
-        design = pygame.Rect(tb.right + 8, 52, metade_w, ed_h)
+            codigo = pygame.Rect(caixa.x + 6, caixa.y + 36, caixa.width - 12, caixa.height - 42)
+            pygame.draw.rect(tela, (255, 255, 255), codigo)
+            self._editor(tela, codigo, linhas, self.CHAVES, self.CORES, "//",
+                         (238, 240, 243), (150, 150, 150))
 
-        for box, titulo in ((tb, "testbench.sv"), (design, "design.sv")):
-            self._caixa_16bit(tela, box, (255, 255, 255), (30, 58, 95), (74, 144, 226))
-            pygame.draw.rect(tela, (235, 243, 250), (box.x + 6, box.y + 6, box.width - 12, 26))
-            self._texto(tela, titulo, self.fonte_pequena, (26, 86, 157), (box.x + 14, box.y + 12))
+        # ---------- log (esquerda) e EPWave (direita) ----------
+        baixo_y = topo + 58 + 372 + 8
+        baixo_h = self.altura - baixo_y - 8
+        self.log = pygame.Rect(area_x, baixo_y, metade, baixo_h)
+        pygame.draw.rect(tela, (255, 255, 255), self.log)
+        pygame.draw.rect(tela, (200, 208, 218), self.log, 2)
+        aba = pygame.Rect(self.log.x + 6, self.log.y + 6, 60, 24)
+        pygame.draw.rect(tela, (244, 246, 249), aba)
+        pygame.draw.rect(tela, (200, 208, 218), aba, 1)
+        self._texto(tela, "Log", self.fonte_sub, (40, 40, 40), aba.center, centralizar=True)
+        aba = pygame.Rect(aba.right + 4, aba.y, 72, 24)
+        pygame.draw.rect(tela, self.AZUL_CLARO, aba)
+        self._texto(tela, "Share", self.fonte_sub, (255, 255, 255), aba.center, centralizar=True)
 
-        # Log inferior
-        log = pygame.Rect(area_x, tb.bottom + 8, area_w, self.altura - tb.bottom - 16)
-        self._caixa_16bit(tela, log, (255, 255, 255), (30, 58, 95), (74, 144, 226))
-        self._texto(tela, "LOG / SIMULACAO ATIVA", self.fonte_pequena, (26, 86, 157), (log.x + 14, log.y + 12))
+        self.onda = pygame.Rect(self.log.right + 8, baixo_y, metade, baixo_h)
+        pygame.draw.rect(tela, (16, 20, 26), self.onda)
+        pygame.draw.rect(tela, (200, 208, 218), self.onda, 2)
+        self._texto(tela, "EPWave - dump.vcd", self.fonte_pequena, (200, 200, 200), (self.onda.x + 10, self.onda.y + 10))
+        for i in range(len(self.SINAIS)):
+            y = self.onda.y + 58 + i * 40
+            pygame.draw.line(tela, (40, 48, 58), (self.onda.x + 6, y), (self.onda.right - 6, y), 1)
 
 
 def criar_desafio_por_fase(numero_fase, largura, altura):
