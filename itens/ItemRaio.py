@@ -2,7 +2,7 @@ import pygame
 import random
 import math
 from constantes import LARGURA_TELA, ALTURA_TELA
-from estilo.raio import desenhar_raio
+from estilo.coletaveis.raio import desenhar_raio
 from uteis.pegarReacao import pegarReacao
 
 AMARELO = (255, 220, 0)

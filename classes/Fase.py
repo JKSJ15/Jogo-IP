@@ -1,7 +1,7 @@
 import pygame
 import random
 from uteis.colisao import checar_colisao
-from estilo.coracao import desenhar_coracao
+from estilo.coletaveis.coracao import desenhar_coracao
 from classes.Letras import Letra
 from itens.ItemCoracao import ItemCoracao
 from itens.ItemSapato import ItemSapato
@@ -10,6 +10,7 @@ from itens.ItemRelogio import ItemRelogio
 from classes.Cenario import Cenario
 from classes.Professor import Professor
 from classes.Porta import Porta
+from classes.BaseDesafio import criar_desafio_por_fase
 from constantes import (VEL_LETRA_FASE1, VEL_LETRA_FASE2, VEL_LETRA_FASE3, PALAVRAS_FASE1, PALAVRAS_FASE2,
     PALAVRAS_FASE3, PROIBIDAS_FASE1, PROIBIDAS_FASE2, PROIBIDAS_FASE3, CHANCE_PROIBIDA, CHANCE_CORACAO,CHANCE_SAPATO, CHANCE_RAIO, CHANCE_RELOGIO,
     DURACAO_LENTIDAO, FATOR_LENTIDAO, DURACAO_RAPIDEZ, FATOR_RAPIDEZ, DURACAO_RELOGIO, FATOR_RELOGIO, VIDAS_MAXIMAS, VIDAS_INICIAIS,
@@ -50,6 +51,7 @@ class Fase:
         self.cenario = Cenario()
         self.porta = Porta()
         self.ocultar_jogador = False
+        self.desafio_ui = None
 
         # Configuração de cada fase
         if numero_fase == 1:
@@ -89,6 +91,20 @@ class Fase:
         self.fonte = pygame.font.Font(None, 30)
         self.fonte_pequena = pygame.font.Font(None, 24)
 
+    # ativa a interface específica da fase ao entrar no desafio
+    def entrar_desafio(self, tela):
+        self.estado = "desafio"
+        if self.desafio_ui is None:
+            self.desafio_ui = criar_desafio_por_fase(
+                self.numero_fase,
+                tela.get_width(),
+                tela.get_height(),
+            )
+
+    # remove a interface do desafio para voltar à sala normal
+    def sair_desafio(self):
+        self.desafio_ui = None
+
     # obtem nome do professor para usar nas falas
     def obter_nome_professor(self):
         return (
@@ -118,6 +134,7 @@ class Fase:
     def reiniciar(self, vidas=None):
         if vidas is not None:
             self.vidas_inicio = vidas
+        self.sair_desafio()
         self.estado = "entrada"
         self.tempo_entrada = pygame.time.get_ticks()
         self.frases_coletadas = 0
@@ -168,7 +185,7 @@ class Fase:
                 linha_atual = palavra
         if linha_atual:
             linhas.append(linha_atual)
-        return linhas    
+        return linhas
 
     # desenha caixa de texto
     def desenhar_caixa(self, tela, texto):
@@ -241,6 +258,10 @@ class Fase:
         avancar = False
         tela.fill((0, 0, 0))
 
+        # garante que ao sair do desafio a UI especial seja removida
+        if self.estado != "desafio" and self.desafio_ui is not None:
+            self.sair_desafio()
+
         # se saiu do desafio (derrota, fase concluída...), a velocidade volta ao normal
         if self.estado != "desafio" and self.velocidade_original is not None:
             jogador.velocidade = self.velocidade_original
@@ -250,8 +271,9 @@ class Fase:
             self.relogios = []
             self.fim_efeito_queda = 0
 
-        # Desenhar cenário e atualizar a hitbox da porta
-        self.cenario.desenhar(self.numero_fase, tela)
+        # Desenhar cenário normal fora do desafio e atualizar a hitbox da porta
+        if self.estado != "desafio":
+            self.cenario.desenhar(self.numero_fase, tela)
         self.porta.definir_area(self.cenario.porta_rect)
 
         # Verificar se E ou Q foi pressionado
@@ -294,10 +316,14 @@ class Fase:
                     self.indice_dialogo += 1
                     # Verifica se terminou todas as falas
                     if self.indice_dialogo >= len(self.dialogos):
-                        self.estado = "desafio"
+                        self.entrar_desafio(tela)
 
         # ESTADO 4: DESAFIO
         elif self.estado == "desafio":
+            if self.desafio_ui is None:
+                self.entrar_desafio(tela)
+            self.desafio_ui.desenhar(tela, eventos, teclas)
+
             jogador.mover(teclas)
             tempo_atual = pygame.time.get_ticks()
 
@@ -339,6 +365,7 @@ class Fase:
                             self.audio.proibida.play()
                         self.vidas -= 1
                         if self.vidas <= 0:
+                            self.sair_desafio()
                             self.estado = "derrota"
                     else:
                         # pegou palavra permitida: conta ponto
@@ -354,6 +381,7 @@ class Fase:
 
                             self.indice_dialogo = 0
                             self.ocultar_jogador = True
+                            self.sair_desafio()
                             self.estado = "dialogo pos fase"
                             self.letras = []
                             self.coracoes = []
@@ -535,6 +563,7 @@ class Fase:
 
             if pressionou_e:
                 self.iniciar_desafio()
+                self.entrar_desafio(tela)
 
         # ESTADO 8: MORTE (sem mais reinícios)
         elif self.estado == "morte":

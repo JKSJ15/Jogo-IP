@@ -2,7 +2,7 @@ import pygame
 import random
 import math
 from constantes import LARGURA_TELA, ALTURA_TELA, VERMELHO
-from estilo.relogio import desenhar_relogio
+from estilo.coletaveis.relogio import desenhar_relogio
 from uteis.pegarReacao import pegarReacao
 
 class ItemRelogio(pegarReacao):

@@ -2,7 +2,7 @@ import pygame
 import random
 import math
 from constantes import LARGURA_TELA, ALTURA_TELA
-from estilo.sapato import desenhar_sapato
+from estilo.coletaveis.sapato import desenhar_sapato
 from uteis.pegarReacao import pegarReacao
 
 class ItemSapato(pegarReacao):
