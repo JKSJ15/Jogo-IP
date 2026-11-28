@@ -10,34 +10,10 @@ from itens.ItemRelogio import ItemRelogio
 from classes.Cenario import Cenario
 from classes.Professor import Professor
 from classes.Porta import Porta
-from constantes import (
-    VEL_LETRA_FASE1,
-    VEL_LETRA_FASE2,
-    VEL_LETRA_FASE3,
-    PALAVRAS_FASE1,
-    PALAVRAS_FASE2,
-    PALAVRAS_FASE3,
-    PROIBIDAS_FASE1,
-    PROIBIDAS_FASE2,
-    PROIBIDAS_FASE3,
-    CHANCE_PROIBIDA,
-    CHANCE_CORACAO,
-    CHANCE_SAPATO,
-    CHANCE_RAIO,
-    CHANCE_RELOGIO,
-    DURACAO_LENTIDAO,
-    FATOR_LENTIDAO,
-    DURACAO_RAPIDEZ,
-    FATOR_RAPIDEZ,
-    DURACAO_RELOGIO,
-    FATOR_RELOGIO,
-    VIDAS_MAXIMAS,
-    VIDAS_INICIAIS,
-    VERMELHO,
-    CINZA,
-    REINICIOS,
-    INTERVALO_SPAWS,
-    VEL_JOGADOR
+from constantes import (VEL_LETRA_FASE1, VEL_LETRA_FASE2, VEL_LETRA_FASE3, PALAVRAS_FASE1, PALAVRAS_FASE2,
+    PALAVRAS_FASE3, PROIBIDAS_FASE1, PROIBIDAS_FASE2, PROIBIDAS_FASE3, CHANCE_PROIBIDA, CHANCE_CORACAO,CHANCE_SAPATO, CHANCE_RAIO, CHANCE_RELOGIO,
+    DURACAO_LENTIDAO, FATOR_LENTIDAO, DURACAO_RAPIDEZ, FATOR_RAPIDEZ, DURACAO_RELOGIO, FATOR_RELOGIO, VIDAS_MAXIMAS, VIDAS_INICIAIS,
+    VERMELHO, CINZA, REINICIOS, INTERVALO_SPAWS, VEL_JOGADOR, DIALOGO_POS_FASE1, DIALOGO_POS_FASE2, DIALOGO_POS_FASE3
 )
 
 class Fase:
@@ -73,6 +49,7 @@ class Fase:
         self.intervalo_spawn = INTERVALO_SPAWS
         self.cenario = Cenario()
         self.porta = Porta()
+        self.ocultar_jogador = False
 
         # Configuração de cada fase
         if numero_fase == 1:
@@ -82,6 +59,7 @@ class Fase:
             self.palavras_proibidas = PROIBIDAS_FASE1
             self.nome_sala = "E2"
             self.professor = Professor(480, 350, "STEFAN")
+            self.dialogo_pos_fase = DIALOGO_POS_FASE1
 
         elif numero_fase == 2:
             self.meta_fase = 20
@@ -90,6 +68,7 @@ class Fase:
             self.palavras_proibidas = PROIBIDAS_FASE2
             self.nome_sala = "Grad5"
             self.professor = Professor(480, 350, "MARCIO")
+            self.dialogo_pos_fase = DIALOGO_POS_FASE2
 
         else:
             self.meta_fase = 30
@@ -98,6 +77,7 @@ class Fase:
             self.palavras_proibidas = PROIBIDAS_FASE3
             self.nome_sala = "E1"
             self.professor = Professor(480, 350, "NAVIN")
+            self.dialogo_pos_fase = DIALOGO_POS_FASE3
 
         # Controle dos estados
         self.estado = "entrada"
@@ -108,6 +88,31 @@ class Fase:
         # Fontes
         self.fonte = pygame.font.Font(None, 30)
         self.fonte_pequena = pygame.font.Font(None, 24)
+
+    # obtem nome do professor para usar nas falas
+    def obter_nome_professor(self):
+        return (
+            getattr(self.professor, "nome", None)
+            or getattr(self.professor, "name", None)
+            or "Professor"
+        )
+
+    # escreve fala dos professores
+    def desenhar_fala_professor(self, tela, texto):
+        largura = 700
+        altura = 100
+        x = (tela.get_width() - largura) // 2
+        y = tela.get_height() - altura - 25
+
+        self.desenhar_texto_com_fundo(
+            tela,
+            self.obter_nome_professor(),
+            self.fonte_pequena,
+            x,
+            y - 42,
+            cor_texto=(255, 220, 100)
+        )
+        self.desenhar_caixa(tela, texto)
 
     # reinicia a fase
     def reiniciar(self, vidas=None):
@@ -282,7 +287,7 @@ class Fase:
         elif self.estado == "dialogo":
             self.professor.desenhar(tela)
             if self.indice_dialogo < len(self.dialogos):
-                self.desenhar_caixa(tela, self.dialogos[self.indice_dialogo])
+                self.desenhar_fala_professor(tela, self.dialogos[self.indice_dialogo])
                 if pressionou_e:
                     if self.audio is not None:
                         self.audio.dialogo.play()
@@ -342,7 +347,14 @@ class Fase:
                             self.audio.permitida.play()
                         self.frases_coletadas += 1
                         if self.frases_coletadas >= self.meta_fase:
-                            self.estado = "concluida"
+                            if isinstance(self.dialogo_pos_fase, list):
+                                self.dialogos = list(self.dialogo_pos_fase)
+                            else:
+                                self.dialogos = [self.dialogo_pos_fase]
+
+                            self.indice_dialogo = 0
+                            self.ocultar_jogador = True
+                            self.estado = "dialogo pos fase"
                             self.letras = []
                             self.coracoes = []
                             self.sapatos = []
@@ -463,7 +475,27 @@ class Fase:
             if self.texto_aviso != "" and tempo_atual - self.tempo_aviso < 1000:
                 self.desenhar_texto(tela, self.texto_aviso, self.fonte, tela.get_width() - 190, 60, (255, 120, 120))
 
-        # ESTADO 5: FASE CONCLUÍDA
+        # ESTADO 5: DIÁLOGO PÓS FASE
+        elif self.estado == "dialogo pos fase":
+            self.professor.desenhar(tela)
+
+            if self.indice_dialogo < len(self.dialogos):
+                self.desenhar_fala_professor(tela, self.dialogos[self.indice_dialogo])
+                if pressionou_e:
+                    if self.audio is not None:
+                        self.audio.dialogo.play()
+                    self.indice_dialogo += 1
+
+                    if self.indice_dialogo >= len(self.dialogos):
+                        self.dialogos = []
+                        self.indice_dialogo = 0
+                        self.ocultar_jogador = False
+                        self.estado = "concluida"
+            else:
+                self.ocultar_jogador = False
+                self.estado = "concluida"
+
+        # ESTADO 6: FASE CONCLUÍDA
         elif self.estado == "concluida":
             jogador.mover(teclas)
             self.porta.desenhar(tela, True)
@@ -478,7 +510,7 @@ class Fase:
             if checar_colisao(jogador, self.porta):
                 avancar = True
 
-        # ESTADO 5: DERROTA (acabaram as vidas)
+        # ESTADO 6: DERROTA (acabaram as vidas)
         elif self.estado == "derrota":
             self.desenhar_hud(tela)
             self.desenhar_caixa(tela, "Você perdeu todas as vidas! (Q-sair, E-reiniciar)")
@@ -496,7 +528,7 @@ class Fase:
                 self.indice_dialogo = 0
                 self.estado = "exploracao"
 
-        # ESTADO 6: REINICIANDO (usou reinicio)
+        # ESTADO 7: REINICIANDO (usou reinicio)
         elif self.estado == "reiniciando":
             self.desenhar_hud(tela)
             self.desenhar_caixa(tela, f"Você possui {self.reinicios} reinícios restantes!")
@@ -504,7 +536,7 @@ class Fase:
             if pressionou_e:
                 self.iniciar_desafio()
 
-        # ESTADO 7: MORTE (sem mais reinícios)
+        # ESTADO 8: MORTE (sem mais reinícios)
         elif self.estado == "morte":
             self.desenhar_caixa(tela, "Você perdeu todas as vidas e reinícios! Jogo encerrado!")
 
@@ -515,6 +547,7 @@ class Fase:
                 self.vidas = self.vidas_inicio
                 self.reinicios = REINICIOS
 
-        # Desenhar jogador por último
-        jogador.desenhar(tela)
+        # Desenhar jogador por último (exceto durante o diálogo pós-fase)
+        if not self.ocultar_jogador and self.estado != "dialogo pos fase":
+            jogador.desenhar(tela)
         return avancar

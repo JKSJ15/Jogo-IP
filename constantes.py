@@ -174,3 +174,19 @@ DIALOGO_FASE3 = [
     "E é uma relação de EQUIVALÊNCIA: todo aluno que entra aqui sai na mesma classe, a dos reprovados.",
     "Seja você um contraexemplo e prove que estou errado. Começando... agora!"
 ]
+
+# Pós fase
+DIALOGO_POS_FASE1 = [
+    "Parabéns! você concluiu o desafio e criou a APS.",
+    "Agora você pode avançar em sua jornada."
+    ]
+DIALOGO_POS_FASE2 = [
+    "Muito bem! coletou o suficiente.",
+    "Agora você já tem os conhecimentos em python necessários para avançar"
+    ]
+DIALOGO_POS_FASE3 = [
+    "Sinceramente...",
+    "Não esperava essa sua incrível agilidade",
+    "Enfim, você conseguiu ser aprovado.",
+    "Muito bem..."
+]
