@@ -11,6 +11,7 @@ class Audio:
         self.clique = pygame.mixer.Sound("sons/clique.ogg")
         self.dialogo = pygame.mixer.Sound("sons/dialogo.ogg")
         self.porta = pygame.mixer.Sound("sons/porta.ogg")
+        self.vitoria = pygame.mixer.Sound("sons/vitoria.ogg")
 
         self.permitida.set_volume(0.5)
         self.proibida.set_volume(0.6)
@@ -21,3 +22,4 @@ class Audio:
         self.clique.set_volume(0.5)
         self.dialogo.set_volume(0.5)
         self.porta.set_volume(0.5)
+        self.vitoria.set_volume(0.6)

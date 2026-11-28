@@ -62,6 +62,7 @@ def main():
     estado_jogo = "inicio"
     tela_inicial = TelaInicial()
     tela_final = TelaFinal("vitoria")
+    voltar_musica = False
 
     # Loop principal
     while rodando:
@@ -96,6 +97,12 @@ def main():
                 if fase_atual.numero_fase == 3:
                     # passou pela última fase: tela de vitória
                     estado_jogo = "fim"
+
+                    # para a música de fundo e toca a de vitória
+                    pygame.mixer.music.fadeout(300)
+                    audio.vitoria.play()
+                    voltar_musica = True
+
                     tela_final = TelaFinal(
                         "vitoria",
                         "Você passou pelas 3 fases!",
@@ -124,9 +131,19 @@ def main():
 
         # TELA FINAL (vitória ou derrota)
         else:
+            # quando acabar, a música de fundo volta aos poucos
+            if voltar_musica and not pygame.mixer.get_busy():
+                pygame.mixer.music.play(-1, fade_ms=2000)
+                voltar_musica = False
+
             acao = tela_final.atualizar(tela, eventos)
 
             if acao == "reiniciar":
+                # se a musica de vitoria ainda estiver tocando, corta e volta a música
+                if voltar_musica:
+                    audio.vitoria.stop()
+                    pygame.mixer.music.play(-1)
+                    voltar_musica = False
                 # começa tudo do zero
                 for chave in estatisticas:
                     estatisticas[chave] = 0
