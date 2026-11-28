@@ -165,9 +165,12 @@ DIALOGO_FASE2 = [
     "Bom desafio! Talvez não tão bom..."]
 DIALOGO_FASE3 = [
     "Olá, Tablito! Achou que seria fácil assim?",
-    "Para conseguir aprovação e conseguir sair daqui, terá que passar por mim", 
-    "O temido Nivan!",
-    "te garanto que não será tão fácil assim...",
-    "Enfrente chuvas de assuntos e evite distrações",
-    "Bom desafio, aguardo sua reprovação!"
-    ]
+    " Sua última FUNÇÃO é passar por mim, o temido Nivan! ",
+    "Nessa fase, sua missão é coletar o CONJUNTO das palavras permitidas.",
+    "As proibidas NÃO PERTENCEM a esse conjunto. Pegue uma e sua nota tende ao VAZIO.",
+    "Use a LÓGICA: você passa SE E SOMENTE SE não errar.",
+    "Não tente me INDUZIR ao erro. Você já provou o caso base nas fases anteriores, falta o último passo.",
+    "Entre nós dois existe uma RELAÇÃO simples: eu reprovo, você repete.",
+    "E é uma relação de EQUIVALÊNCIA: todo aluno que entra aqui sai na mesma classe, a dos reprovados.",
+    "Seja você um contraexemplo e prove que estou errado. Começando... agora!"
+]
