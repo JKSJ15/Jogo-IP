@@ -264,6 +264,8 @@ class Fase:
             if checar_colisao(jogador, self.professor):
                 self.desenhar_texto_com_fundo(tela, "Pressione E para conversar", self.fonte, 350, 550, (255, 255, 0))
                 if pressionou_e:
+                    if self.audio is not None:
+                        self.audio.dialogo.play()
                     self.dialogos = self.professor.dialogar()
 
                     # Garante que o diálogo seja uma lista
@@ -279,6 +281,8 @@ class Fase:
             if self.indice_dialogo < len(self.dialogos):
                 self.desenhar_caixa(tela, self.dialogos[self.indice_dialogo])
                 if pressionou_e:
+                    if self.audio is not None:
+                        self.audio.dialogo.play()
                     self.indice_dialogo += 1
                     # Verifica se terminou todas as falas
                     if self.indice_dialogo >= len(self.dialogos):

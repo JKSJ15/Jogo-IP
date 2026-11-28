@@ -8,6 +8,9 @@ class Audio:
         self.raio = pygame.mixer.Sound("sons/raio.ogg")
         self.relogio = pygame.mixer.Sound("sons/relogio.ogg")
         self.sapato = pygame.mixer.Sound("sons/sapato.ogg")
+        self.clique = pygame.mixer.Sound("sons/clique.ogg")
+        self.dialogo = pygame.mixer.Sound("sons/dialogo.ogg")
+        self.porta = pygame.mixer.Sound("sons/porta.ogg")
 
         self.permitida.set_volume(0.5)
         self.proibida.set_volume(0.6)
@@ -15,3 +18,6 @@ class Audio:
         self.raio.set_volume(0.5)
         self.relogio.set_volume(0.6)
         self.sapato.set_volume(0.6)
+        self.clique.set_volume(0.5)
+        self.dialogo.set_volume(0.5)
+        self.porta.set_volume(0.5)

@@ -83,6 +83,7 @@ def main():
             acao = tela_inicial.atualizar(tela, eventos)
 
             if acao == "iniciar":
+                audio.clique.play()
                 estado_jogo = "jogando"
             elif acao == "sair":
                 rodando = False
@@ -101,6 +102,7 @@ def main():
                         estatisticas
                     )
                 else:
+                    audio.porta.play()
                     if fase_atual.numero_fase == 1:
                         fase_atual = fase2
                     elif fase_atual.numero_fase == 2:
