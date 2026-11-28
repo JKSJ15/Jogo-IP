@@ -110,12 +110,17 @@ def main():
                     )
                 else:
                     audio.porta.play()
+
+                    # guardando as vidas antes de trocar de fase
+                    vidas_restantes = fase_atual.vidas
+
                     if fase_atual.numero_fase == 1:
                         fase_atual = fase2
                     elif fase_atual.numero_fase == 2:
                         fase_atual = fase3
 
-                    fase_atual.reiniciar()
+                    # a próxima fase começa com as vidas que sobraram
+                    fase_atual.reiniciar(vidas_restantes)
 
                     jogador.x = X_JOGADOR
                     jogador.y = Y_JOGADOR

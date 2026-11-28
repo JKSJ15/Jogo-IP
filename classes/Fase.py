@@ -55,7 +55,8 @@ class Fase:
             "sapatos": 0,
         }
         self.frases_coletadas = 0
-        self.vidas = VIDAS_INICIAIS
+        self.vidas_inicio = VIDAS_INICIAIS   # vidas com que a fase começou
+        self.vidas = self.vidas_inicio
         self.reinicios = REINICIOS
         self.letras = []
         self.coracoes = []
@@ -109,11 +110,13 @@ class Fase:
         self.fonte_pequena = pygame.font.Font(None, 24)
 
     # reinicia a fase
-    def reiniciar(self):
+    def reiniciar(self, vidas=None):
+        if vidas is not None:
+            self.vidas_inicio = vidas
         self.estado = "entrada"
         self.tempo_entrada = pygame.time.get_ticks()
         self.frases_coletadas = 0
-        self.vidas = VIDAS_INICIAIS
+        self.vidas = self.vidas_inicio
         self.letras = []
         self.coracoes = []
         self.sapatos = []
@@ -225,7 +228,7 @@ class Fase:
         self.fim_efeito_queda = 0
         self.texto_aviso = ""
         self.frases_coletadas = 0
-        self.vidas = VIDAS_INICIAIS
+        self.vidas = self.vidas_inicio
         self.ultimo_spawn = pygame.time.get_ticks()
 
     # inicio da fase
@@ -489,7 +492,7 @@ class Fase:
 
             elif pressionou_q:
                 self.frases_coletadas = 0
-                self.vidas = VIDAS_INICIAIS
+                self.vidas = self.vidas_inicio
                 self.indice_dialogo = 0
                 self.estado = "exploracao"
 
@@ -509,7 +512,7 @@ class Fase:
                 self.desenhar_caixa(tela, "Reprovação! Você ficará para sempre no CIn.")
                 self.estado = "exploracao"
                 self.frases_coletadas = 0
-                self.vidas = VIDAS_INICIAIS
+                self.vidas = self.vidas_inicio
                 self.reinicios = REINICIOS
 
         # Desenhar jogador por último
