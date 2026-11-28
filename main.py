@@ -4,6 +4,7 @@ from classes.Porta import Porta
 from classes.Fase import Fase
 from classes.TelaFinal import TelaFinal
 from classes.TelaInicial import TelaInicial
+from classes.TelaPersonagem import TelaPersonagem
 from uteis.colisao import checar_colisao
 from uteis.audio import Audio
 from constantes import (
@@ -84,9 +85,21 @@ def main():
 
             if acao == "iniciar":
                 audio.clique.play()
-                estado_jogo = "jogando"
+                tela_personagem = TelaPersonagem()
+                estado_jogo = "personagem"
             elif acao == "sair":
                 rodando = False
+
+        # ESCOLHA DO PERSONAGEM
+        elif estado_jogo == "personagem":
+            acao = tela_personagem.atualizar(tela, eventos)
+
+            if acao == "jogar":
+                audio.clique.play()
+                jogador.definir_skin(tela_personagem.skin_escolhida())
+                estado_jogo = "jogando"
+            elif acao == "voltar":
+                estado_jogo = "inicio"
 
         # EXECUÇÃO DA FASE
         elif estado_jogo == "jogando":

@@ -18,7 +18,7 @@ class Jogador(pegarReacao):
 
     # troca a bolinha pela skin escolhida
     def definir_skin(self, indice):
-        self.imagem_direita, self.imagem_esquerda = carregar_skin(indice, 3)
+        self.imagem_direita, self.imagem_esquerda = carregar_skin(indice, 4)
 
     # movimentação do jogador
     def mover(self, teclas):
