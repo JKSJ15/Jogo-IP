@@ -10,8 +10,8 @@ class Audio:
         self.sapato = pygame.mixer.Sound("sons/sapato.ogg")
 
         self.permitida.set_volume(0.5)
-        self.proibida.set_volume(0.5)
-        self.coracao.set_volume(0.5)
+        self.proibida.set_volume(0.6)
+        self.coracao.set_volume(0.6)
         self.raio.set_volume(0.5)
-        self.relogio.set_volume(0.5)
-        self.sapato.set_volume(0.5)
+        self.relogio.set_volume(0.6)
+        self.sapato.set_volume(0.6)
