@@ -1,0 +1,463 @@
+import tkinter as tk
+from tkinter import ttk
+
+
+class RetroBlueWhiteEDAGUI:
+
+    def __init__(self, root):
+        self.root = root
+        self.root.title("EDA Playground - Retro Blue & White Edition")
+        self.root.geometry("1200x680")
+        self.root.configure(bg="#D8E2EE")
+
+        # Paleta de cores branco e azul (fiel ao original + bordas 16-bit)
+        self.COLORS = {
+            "blue_main": "#1A569D",      # Azul principal da barra superior
+            "blue_accent": "#2B74C7",    # Azul destaque das abas e botões
+            "blue_dark": "#103563",      # Sombra azul escura
+            "ice_blue": "#EBF3FA",       # Azul gelo suave para cabeçalhos/fundos
+            "box_bg": "#FFFFFF",         # Fundo branco limpo
+            "box_shadow": "#E2E8F0",     # Cinza-azulado claro para sombras internas
+            "border_outer": "#1E3A5F",   # Contorno pixel azul-marinho escuro
+            "border_mid": "#4A90E2",     # Borda intermediária azul claro
+            "border_inner": "#B8CCE4",   # Borda interna metálica azulada
+            "text_dark": "#1E293B",      # Texto escuro principal
+            "text_muted": "#64748B",     # Texto secundário
+            "gold_focus": "#F59E0B",     # Destaque sutil no campo de título
+        }
+
+        self.FONT_PIXEL = ("Courier New", 9, "bold")
+        self.FONT_PIXEL_SM = ("Courier New", 8, "bold")
+        self.FONT_CODE = ("Courier New", 10)
+
+        self._build_navbar()
+        self._build_main_layout()
+
+    def create_retro_box(self, parent, border_color=None, **kwargs):
+        """Cria um container com moldura tripla estilo caixa 16-bit em azul e branco."""
+        b_color = border_color or self.COLORS["border_mid"]
+        outer = tk.Frame(parent, bg=self.COLORS["border_outer"], padx=2, pady=2)
+        mid = tk.Frame(outer, bg=b_color, padx=3, pady=3)
+        mid.pack(fill="both", expand=True)
+        inner = tk.Frame(
+            mid, bg=self.COLORS["border_inner"], padx=2, pady=2
+        )
+        inner.pack(fill="both", expand=True)
+        content = tk.Frame(inner, bg=self.COLORS["box_bg"], **kwargs)
+        content.pack(fill="both", expand=True)
+        return outer, content
+
+    def _draw_chip_icon(self, canvas, x, y, r=10):
+        """Desenha um pequeno chip/cristal pixelado em azul e branco."""
+        points = [x, y - r, x + r, y, x, y + r, x - r, y]
+        canvas.create_polygon(
+            points, fill="#60A5FA", outline="#FFFFFF", width=2
+        )
+        inner_r = r // 2
+        inner_points = [
+            x,
+            y - inner_r,
+            x + inner_r,
+            y,
+            x,
+            y + inner_r,
+            x - inner_r,
+            y,
+        ]
+        canvas.create_polygon(
+            inner_points, fill="#FFFFFF", outline=self.COLORS["blue_dark"], width=1
+        )
+
+    def _build_navbar(self):
+        navbar = tk.Frame(
+            self.root,
+            bg=self.COLORS["blue_main"],
+            height=42,
+            bd=2,
+            relief="ridge",
+        )
+        navbar.pack(fill="x", side="top")
+        navbar.pack_propagate(False)
+
+        # Logo + Ícone
+        logo_canvas = tk.Canvas(
+            navbar,
+            width=28,
+            height=28,
+            bg=self.COLORS["blue_main"],
+            highlightthickness=0,
+        )
+        logo_canvas.pack(side="left", padx=(8, 2), pady=5)
+        self._draw_chip_icon(logo_canvas, 14, 14, r=10)
+
+        tk.Label(
+            navbar,
+            text="EDA playground",
+            bg=self.COLORS["blue_main"],
+            fg="#FFFFFF",
+            font=("Courier New", 12, "bold"),
+        ).pack(side="left", padx=(0, 12))
+
+        # Botões principais (New, Run, Save*)
+        for label, bg_btn in [
+            ("▶ New", self.COLORS["blue_accent"]),
+            ("▶ Run", self.COLORS["blue_accent"]),
+            ("▶ Save*", self.COLORS["blue_accent"]),
+        ]:
+            btn = tk.Button(
+                navbar,
+                text=label,
+                bg=bg_btn,
+                fg="#FFFFFF",
+                font=self.FONT_PIXEL,
+                relief="raised",
+                bd=2,
+                activebackground="#60A5FA",
+                cursor="hand2",
+            )
+            btn.pack(side="left", padx=3, pady=6)
+
+        # Banner central
+        banner = tk.Frame(
+            navbar,
+            bg=self.COLORS["box_bg"],
+            bd=2,
+            relief="groove",
+            padx=8,
+            pady=2,
+        )
+        banner.pack(side="left", padx=18, pady=4)
+        tk.Label(
+            banner,
+            text="KnowHow WEBINARS | SystemVerilog & UVM • Dec 1, 2026",
+            bg=self.COLORS["box_bg"],
+            fg=self.COLORS["text_dark"],
+            font=self.FONT_PIXEL_SM,
+        ).pack(side="left")
+        tk.Label(
+            banner,
+            text=" REGISTER NOW ",
+            bg="#E04F33",
+            fg="#FFFFFF",
+            font=self.FONT_PIXEL_SM,
+        ).pack(side="left", padx=(6, 0))
+
+        # Menus da direita
+        for item in ["Profile", "Playgrounds", "Help", "Community", "Resources"]:
+            tk.Label(
+                navbar,
+                text=f"{item}▼",
+                bg=self.COLORS["blue_main"],
+                fg="#FFFFFF",
+                font=self.FONT_PIXEL_SM,
+                cursor="hand2",
+            ).pack(side="right", padx=6)
+
+    def _build_main_layout(self):
+        container = tk.Frame(self.root, bg="#D8E2EE")
+        container.pack(fill="both", expand=True, padx=4, pady=4)
+
+        # ================= SIDEBAR ESQUERDA =================
+        side_outer, side = self.create_retro_box(
+            container, border_color=self.COLORS["blue_accent"]
+        )
+        side_outer.pack(side="left", fill="y", padx=(0, 4))
+        side.configure(width=235)
+        side.pack_propagate(False)
+
+        # Header Doulos
+        tk.Label(
+            side,
+            text="Brought to you by\n▲ DOULOS",
+            bg=self.COLORS["box_bg"],
+            fg=self.COLORS["blue_main"],
+            font=self.FONT_PIXEL,
+            justify="left",
+        ).pack(anchor="w", padx=6, pady=(4, 6))
+
+        # Seção 1: Languages & Libraries
+        self._section_header(side, "▼ Languages & Libraries")
+
+        self._labeled_combo(
+            side,
+            "Testbench + Design",
+            ["SystemVerilog/Verilog", "VHDL", "C++/SystemC"],
+        )
+        self._labeled_combo(side, "UVM / OVM", ["None", "UVM 1.2", "OVM 2.1.2"])
+
+        tk.Label(
+            side,
+            text="Other Libraries ?",
+            bg=self.COLORS["box_bg"],
+            fg=self.COLORS["text_dark"],
+            font=self.FONT_PIXEL_SM,
+        ).pack(anchor="w", padx=6, pady=(4, 1))
+
+        lib_list = tk.Listbox(
+            side,
+            height=3,
+            bg="#FFFFFF",
+            fg=self.COLORS["text_dark"],
+            font=self.FONT_PIXEL_SM,
+            selectbackground=self.COLORS["blue_accent"],
+            relief="solid",
+            bd=1,
+        )
+        for item in ["None", "OVL", "SVUnit"]:
+            lib_list.insert("end", item)
+        lib_list.selection_set(0)
+        lib_list.pack(fill="x", padx=6, pady=(0, 4))
+
+        for chk in [
+            "Enable TL-Verilog",
+            "Enable Easier UVM",
+            "Enable VUnit",
+        ]:
+            self._retro_check(side, chk)
+
+        # Seção 2: Tools & Simulators
+        self._section_header(side, "▼ Tools & Simulators")
+        self._labeled_combo(
+            side,
+            None,
+            ["Select...", "Icarus Verilog 12.0", "Verilator", "Aldec Riviera-PRO"],
+        )
+
+        for chk in [
+            "Open EPWave after run",
+            "Show output text file",
+            "Show output SVG file",
+            "Download files after run",
+        ]:
+            self._retro_check(side, chk)
+
+        # Seção 3: Examples
+        self._section_header(side, "▼ Examples")
+        examples = [
+            "using EDA Playground",
+            "VHDL",
+            "Verilog/SystemVerilog",
+            "UVM",
+            "EasierUVM",
+            "SVAUnit",
+        ]
+        for ex in examples:
+            tk.Label(
+                side,
+                text=f"▶ {ex}",
+                bg=self.COLORS["box_bg"],
+                fg=self.COLORS["blue_accent"],
+                font=self.FONT_PIXEL_SM,
+                cursor="hand2",
+            ).pack(anchor="w", padx=8, pady=1)
+
+        # ================= ÁREA CENTRAL/DIREITA =================
+        right_area = tk.Frame(container, bg="#D8E2EE")
+        right_area.pack(side="left", fill="both", expand=True)
+
+        # Painel Superior: Editores lado a lado (testbench.sv | design.sv)
+        editors_frame = tk.Frame(right_area, bg="#D8E2EE")
+        editors_frame.pack(fill="both", expand=True, pady=(0, 4))
+
+        self._build_code_pane(editors_frame, "testbench.sv", side="left", pad=(0, 2))
+        self._build_code_pane(editors_frame, "design.sv", side="left", pad=(2, 0))
+
+        # Painel Inferior: Log / Share e Descrição
+        bottom_outer, bottom = self.create_retro_box(
+            right_area, border_color=self.COLORS["blue_accent"]
+        )
+        bottom_outer.pack(fill="x", side="bottom")
+        bottom.configure(height=215)
+        bottom.pack_propagate(False)
+
+        # Abas Log | Share
+        tabs_bar = tk.Frame(bottom, bg=self.COLORS["ice_blue"], pady=2)
+        tabs_bar.pack(fill="x")
+
+        tk.Label(
+            tabs_bar,
+            text=" ⚙ Log ",
+            bg=self.COLORS["box_bg"],
+            fg=self.COLORS["text_dark"],
+            font=self.FONT_PIXEL,
+            bd=1,
+            relief="raised",
+        ).pack(side="left", padx=(4, 2))
+
+        tk.Label(
+            tabs_bar,
+            text=" ▶ Share ",
+            bg=self.COLORS["blue_accent"],
+            fg="#FFFFFF",
+            font=self.FONT_PIXEL,
+            bd=1,
+            relief="sunken",
+        ).pack(side="left", padx=2)
+
+        # Linha de título + visibilidade + Save*
+        meta_row = tk.Frame(bottom, bg=self.COLORS["box_bg"], pady=6)
+        meta_row.pack(fill="x", padx=8)
+
+        title_entry = tk.Entry(
+            meta_row,
+            font=self.FONT_PIXEL_SM,
+            bg="#FFFFFF",
+            fg=self.COLORS["text_muted"],
+            highlightthickness=2,
+            highlightbackground=self.COLORS["gold_focus"],
+            width=46,
+        )
+        title_entry.insert(0, "Add a title to help you find your playground")
+        title_entry.pack(side="left", padx=(0, 8), ipady=3)
+
+        vis_combo = ttk.Combobox(
+            meta_row,
+            values=[
+                "Public (anyone with the link can view)",
+                "Private (only you)",
+            ],
+            font=self.FONT_PIXEL_SM,
+            width=36,
+            state="readonly",
+        )
+        vis_combo.current(0)
+        vis_combo.pack(side="left", padx=(0, 8), ipady=2)
+
+        tk.Button(
+            meta_row,
+            text="▶ Save*",
+            bg=self.COLORS["blue_accent"],
+            fg="#FFFFFF",
+            font=self.FONT_PIXEL,
+            relief="raised",
+            bd=2,
+        ).pack(side="left")
+
+        # Barra de formatação
+        toolbar = tk.Frame(
+            bottom, bg=self.COLORS["ice_blue"], bd=1, relief="solid"
+        )
+        toolbar.pack(fill="x", padx=8)
+        for tool in ["B", "I", "H", "❝", "☰", "☷", "🔗", "👁", "?"]:
+            tk.Label(
+                toolbar,
+                text=f" {tool} ",
+                bg=self.COLORS["ice_blue"],
+                fg=self.COLORS["text_dark"],
+                font=self.FONT_PIXEL_SM,
+            ).pack(side="left", padx=3, pady=2)
+
+        # Caixa de descrição
+        desc_text = tk.Text(
+            bottom,
+            height=5,
+            bg="#FFFFFF",
+            fg=self.COLORS["text_muted"],
+            font=self.FONT_PIXEL_SM,
+            bd=1,
+            relief="solid",
+        )
+        desc_text.insert(
+            "1.0",
+            "A short description will be helpful for you to remember your playground's details",
+        )
+        desc_text.pack(fill="both", expand=True, padx=8, pady=(0, 6))
+
+    def _build_code_pane(self, parent, filename, side, pad):
+        outer, pane = self.create_retro_box(
+            parent, border_color=self.COLORS["blue_accent"]
+        )
+        outer.pack(side=side, fill="both", expand=True, padx=pad)
+
+        tab_bar = tk.Frame(pane, bg=self.COLORS["ice_blue"])
+        tab_bar.pack(fill="x")
+
+        tk.Label(
+            tab_bar,
+            text=f" ▶ {filename} ",
+            bg=self.COLORS["blue_accent"],
+            fg="#FFFFFF",
+            font=self.FONT_PIXEL,
+            pady=2,
+        ).pack(side="left")
+
+        tk.Label(
+            tab_bar,
+            text=" + ",
+            bg=self.COLORS["box_bg"],
+            fg=self.COLORS["blue_accent"],
+            font=self.FONT_PIXEL,
+            bd=1,
+            relief="raised",
+        ).pack(side="left", padx=4, pady=2)
+
+        editor_body = tk.Frame(pane, bg="#FFFFFF")
+        editor_body.pack(fill="both", expand=True, padx=3, pady=3)
+
+        gutter = tk.Label(
+            editor_body,
+            text=" 1 \n",
+            bg=self.COLORS["ice_blue"],
+            fg=self.COLORS["text_muted"],
+            font=self.FONT_CODE,
+            anchor="n",
+            width=3,
+        )
+        gutter.pack(side="left", fill="y")
+
+        txt = tk.Text(
+            editor_body,
+            bg="#FFFFFF",
+            fg=self.COLORS["text_dark"],
+            font=self.FONT_CODE,
+            bd=0,
+            insertbackground=self.COLORS["blue_main"],
+        )
+        txt.pack(side="left", fill="both", expand=True, padx=4)
+
+    def _section_header(self, parent, title):
+        bar = tk.Frame(parent, bg=self.COLORS["ice_blue"], pady=2)
+        bar.pack(fill="x", pady=(6, 3))
+        tk.Label(
+            bar,
+            text=title,
+            bg=self.COLORS["ice_blue"],
+            fg=self.COLORS["blue_main"],
+            font=self.FONT_PIXEL,
+        ).pack(anchor="w", padx=4)
+
+    def _labeled_combo(self, parent, label_text, values):
+        if label_text:
+            tk.Label(
+                parent,
+                text=label_text,
+                bg=self.COLORS["box_bg"],
+                fg=self.COLORS["text_dark"],
+                font=self.FONT_PIXEL_SM,
+            ).pack(anchor="w", padx=6, pady=(2, 1))
+        cb = ttk.Combobox(
+            parent, values=values, font=self.FONT_PIXEL_SM, state="readonly"
+        )
+        cb.current(0)
+        cb.pack(fill="x", padx=6, pady=(0, 3))
+
+    def _retro_check(self, parent, text):
+        var = tk.BooleanVar(value=False)
+        chk = tk.Checkbutton(
+            parent,
+            text=text,
+            variable=var,
+            bg=self.COLORS["box_bg"],
+            fg=self.COLORS["text_dark"],
+            activebackground=self.COLORS["box_bg"],
+            selectcolor="#FFFFFF",
+            font=self.FONT_PIXEL_SM,
+            anchor="w",
+        )
+        chk.pack(fill="x", padx=4)
+
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = RetroBlueWhiteEDAGUI(root)
+    root.mainloop()

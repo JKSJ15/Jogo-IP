@@ -1,0 +1,211 @@
+import math
+import tkinter as tk
+
+
+class CadernoRetroMatematica:
+
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Caderno de Matemática - 16-Bit")
+        self.root.geometry("1180x700")
+        self.root.resizable(False, False)
+
+        # Paleta suave (tons neutros e grafite, sem caixas coloridas nos títulos)
+        self.COLORS = {
+            "desk_bg": "#9E734A",
+            "desk_grain": "#8C623B",
+            "cover_dark": "#2C3545",
+            "cover_mid": "#4A586E",
+            "cover_light": "#687891",
+            "paper_edge": "#C9C3B5",
+            "paper_bg": "#F3EFE4",
+            "rule_line": "#DFD9CA",
+            "pencil": "#3F3D39",
+            "pencil_light": "#6B675F",
+            "rivet": "#C8A96E",
+            "rivet_shadow": "#7A6236",
+            "spiral_metal": "#525866",
+            "spiral_highlight": "#A3ACBD",
+        }
+
+        self.FONT_HEADER = ("Courier New", 13, "bold")
+        self.FONT_SUB = ("Courier New", 10, "bold")
+        self.FONT_BODY = ("Courier New", 10)
+        self.FONT_SMALL = ("Courier New", 9)
+
+        self.canvas = tk.Canvas(
+            root,
+            width=1180,
+            height=700,
+            bg=self.COLORS["desk_bg"],
+            highlightthickness=0,
+        )
+        self.canvas.pack(fill="both", expand=True)
+
+        self._draw_desk()
+        self._draw_notebook_base()
+        self._draw_left_page()
+        self._draw_right_page()
+
+    def _draw_desk(self):
+        # Textura simples de madeira na mesa
+        for y in range(0, 700, 48):
+            self.canvas.create_line(
+                0, y, 1180, y, fill=self.COLORS["desk_grain"], width=2
+            )
+
+    def _draw_notebook_base(self):
+        # Sombra externa do caderno
+        self.canvas.create_rectangle(
+            74, 34, 1114, 674, fill="#5C4128", outline=""
+        )
+
+        # Capa azul-ardósia dessaturada
+        self.canvas.create_rectangle(
+            68,
+            26,
+            1108,
+            666,
+            fill=self.COLORS["cover_mid"],
+            outline=self.COLORS["cover_dark"],
+            width=4,
+        )
+        self.canvas.create_rectangle(
+            74,
+            32,
+            1102,
+            660,
+            outline=self.COLORS["cover_light"],
+            width=2,
+        )
+
+        # Bloco de folhas esquerda e direita
+        pages = [
+            (92, 46, 568, 646),   # Página esquerda
+            (608, 46, 1084, 646), # Página direita
+        ]
+        for x1, y1, x2, y2 in pages:
+            # Camadas das páginas nas bordas
+            self.canvas.create_rectangle(
+                x1 - 4,
+                y1 + 4,
+                x2 + 4,
+                y2 + 4,
+                fill=self.COLORS["paper_edge"],
+                outline=self.COLORS["cover_dark"],
+                width=2,
+            )
+            # Folha principal
+            self.canvas.create_rectangle(
+                x1,
+                y1,
+                x2,
+                y2,
+                fill=self.COLORS["paper_bg"],
+                outline=self.COLORS["cover_dark"],
+                width=2,
+            )
+            # Moldura interna dupla estilo 16-bit
+            self.canvas.create_rectangle(
+                x1 + 8,
+                y1 + 8,
+                x2 - 8,
+                y2 - 8,
+                outline=self.COLORS["cover_mid"],
+                width=2,
+            )
+            # Pautas horizontais
+            for y in range(y1 + 36, y2 - 14, 24):
+                self.canvas.create_line(
+                    x1 + 14,
+                    y,
+                    x2 - 14,
+                    y,
+                    fill=self.COLORS["rule_line"],
+                    width=1,
+                )
+
+        # Rebites metálicos nos 4 cantos
+        rivets = [(108, 62), (108, 630), (1068, 62), (1068, 630)]
+        for rx, ry in rivets:
+            self.canvas.create_oval(
+                rx - 8,
+                ry - 8,
+                rx + 8,
+                ry + 8,
+                fill=self.COLORS["rivet"],
+                outline=self.COLORS["rivet_shadow"],
+                width=2,
+            )
+
+        # Lombada central e espiral
+        self.canvas.create_rectangle(
+            568,
+            34,
+            608,
+            658,
+            fill=self.COLORS["cover_dark"],
+            outline="",
+        )
+        for y in range(66, 635, 34):
+            # Furos nas páginas
+            self.canvas.create_oval(
+                554, y - 4, 562, y + 4, fill=self.COLORS["cover_dark"], outline=""
+            )
+            self.canvas.create_oval(
+                614, y - 4, 622, y + 4, fill=self.COLORS["cover_dark"], outline=""
+            )
+            # Argola dupla da espiral
+            self.canvas.create_rectangle(
+                558,
+                y - 4,
+                618,
+                y + 1,
+                fill=self.COLORS["spiral_highlight"],
+                outline=self.COLORS["cover_dark"],
+                width=1,
+            )
+            self.canvas.create_rectangle(
+                558,
+                y + 2,
+                618,
+                y + 7,
+                fill=self.COLORS["spiral_metal"],
+                outline=self.COLORS["cover_dark"],
+                width=1,
+            )
+
+    def _draw_pencil_header(self, cx, y, text):
+        """Escreve o título em grafite com sublinhado simples, sem caixas coloridas."""
+        self.canvas.create_text(
+            cx,
+            y,
+            text=text,
+            font=self.FONT_HEADER,
+            fill=self.COLORS["pencil"],
+        )
+        half_w = len(text) * 5 + 10
+        self.canvas.create_line(
+            cx - half_w,
+            y + 12,
+            cx + half_w,
+            y + 12,
+            fill=self.COLORS["pencil_light"],
+            width=2,
+        )
+
+    def _draw_left_page(self):
+        # ==================== 1. ARITMÉTICA MODULAR ====================
+        self._draw_pencil_header(330, 82, "ARITMÉTICA MODULAR")
+
+        mod_lines = [
+            "a ≡ b (mod m)  ⇔  m | (a - b)",
+            "a · x ≡ 1 (mod m)   [Inverso]",
+            "mdc(a, m) = 1",
+            "(a + c) ≡ (b + d) (mod m)",
+            "(a · c) ≡ (b · d) (mod m)",
+            "a^(p-1) ≡ 1 (mod p)  [Fermat]",
+        ]
+        y = 116
+        for line in mod_lines:
+            self.canvas.create
