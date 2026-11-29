@@ -23,15 +23,16 @@ MARGEM_PORTA = 30
 class Cenario:
     def __init__(self):
         self.porta_rect = pygame.Rect(0, 0, 0, 0)
+        self.fundo = None   # sala já desenhada e esticada (guardada pra não redesenhar todo frame)
 
     def _desenhar(self, tela, canvas, render_room, door_rect):
-        render_room()
-
         tela_w, tela_h = tela.get_size()
 
-        # Estica o canvas para ocupar a janela inteira
-        superficie = pygame.transform.scale(canvas, (tela_w, tela_h))
-        tela.blit(superficie, (0, 0))
+        # A sala é parada, então só desenha e estica UMA vez e depois reaproveita
+        if self.fundo is None or self.fundo.get_size() != (tela_w, tela_h):
+            render_room()
+            self.fundo = pygame.transform.scale(canvas, (tela_w, tela_h))
+        tela.blit(self.fundo, (0, 0))
 
         # Converte a porta (coordenadas do canvas) para coordenadas da tela
         sx = tela_w / canvas.get_width()
