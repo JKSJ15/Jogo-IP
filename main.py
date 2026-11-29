@@ -28,9 +28,15 @@ def main():
     # Carrega os efeitos sonoros
     audio = Audio()
 
-    tela = pygame.display.set_mode(
-        (LARGURA_TELA, ALTURA_TELA)
-    )
+    # SCALED + vsync: a tela só é mostrada quando o frame está completo (evita rastros/piscadas)
+    try:
+        tela = pygame.display.set_mode(
+            (LARGURA_TELA, ALTURA_TELA), pygame.SCALED, vsync=1
+        )
+    except pygame.error:
+        tela = pygame.display.set_mode(
+            (LARGURA_TELA, ALTURA_TELA)
+        )
     pygame.display.set_caption("Vamos CinBora")
     clock = pygame.time.Clock()
 
