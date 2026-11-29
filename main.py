@@ -5,6 +5,7 @@ from classes.Fase import Fase
 from classes.TelaFinal import TelaFinal
 from classes.TelaInicial import TelaInicial
 from classes.TelaPersonagem import TelaPersonagem
+from classes.Transicao import Transicao
 from uteis.colisao import checar_colisao
 from uteis.audio import Audio
 from constantes import (
@@ -33,6 +34,9 @@ def main():
     pygame.display.set_caption("Vamos CinBora")
     clock = pygame.time.Clock()
 
+    # Gerenciador de transições
+    transicao = Transicao()
+
     # Instanciando objetos do jogo
     # Jogador
     jogador = Jogador(
@@ -52,9 +56,9 @@ def main():
     }
 
     # Fases
-    fase1 = Fase(1, estatisticas, audio)
-    fase2 = Fase(2, estatisticas, audio)
-    fase3 = Fase(3, estatisticas, audio)
+    fase1 = Fase(1, estatisticas, audio, transicao)
+    fase2 = Fase(2, estatisticas, audio, transicao)
+    fase3 = Fase(3, estatisticas, audio, transicao)
 
     # variáveis de controle
     fase_atual = fase1
@@ -79,102 +83,123 @@ def main():
             rodando = False
         tela.fill((30, 30, 30))
 
-        # TELA INICIAL
-        if estado_jogo == "inicio":
-            acao = tela_inicial.atualizar(tela, eventos)
+        # a lógica do jogo fica pausada enquanto a tela está sendo coberta
+        if not transicao.bloqueando():
 
-            if acao == "iniciar":
-                audio.clique.play()
-                tela_personagem = TelaPersonagem()
-                estado_jogo = "personagem"
-            elif acao == "sair":
-                rodando = False
+            # TELA INICIAL
+            if estado_jogo == "inicio":
+                acao = tela_inicial.atualizar(tela, eventos)
 
-        # ESCOLHA DO PERSONAGEM
-        elif estado_jogo == "personagem":
-            acao = tela_personagem.atualizar(tela, eventos)
+                if acao == "iniciar":
+                    audio.clique.play()
+                    tela_personagem = TelaPersonagem()
+                    estado_jogo = "personagem"
+                elif acao == "sair":
+                    rodando = False
 
-            if acao == "jogar":
-                audio.clique.play()
-                jogador.definir_skin(tela_personagem.skin_escolhida())
-                estado_jogo = "jogando"
-            elif acao == "voltar":
-                estado_jogo = "inicio"
+            # ESCOLHA DO PERSONAGEM
+            elif estado_jogo == "personagem":
+                acao = tela_personagem.atualizar(tela, eventos)
 
-        # EXECUÇÃO DA FASE
-        elif estado_jogo == "jogando":
-            venceu = fase_atual.iniciar(tela, teclas, jogador, eventos)
+                if acao == "jogar":
+                    audio.clique.play()
+                    skin = tela_personagem.skin_escolhida()
 
-            if venceu:
-                if fase_atual.numero_fase == 3:
-                    # passou pela última fase: tela de vitória
+                    def comecar_fase1():
+                        nonlocal estado_jogo
+                        jogador.definir_skin(skin)
+                        fase_atual.reiniciar()   # zera o timer de "entrada"
+                        estado_jogo = "jogando"
+
+                    transicao.iniciar("pokemon", comecar_fase1)
+                elif acao == "voltar":
+                    estado_jogo = "inicio"
+
+            # EXECUÇÃO DA FASE
+            elif estado_jogo == "jogando":
+                venceu = fase_atual.iniciar(tela, teclas, jogador, eventos)
+
+                if venceu:
+                    if fase_atual.numero_fase == 3:
+                        # passou pela última fase: tela de vitória
+                        estado_jogo = "fim"
+
+                        # para a música de fundo e toca a de vitória
+                        pygame.mixer.music.fadeout(300)
+                        audio.vitoria.play()
+                        voltar_musica = True
+
+                        tela_final = TelaFinal(
+                            "vitoria",
+                            "Você passou pelas 3 fases!",
+                            estatisticas
+                        )
+                    else:
+                        audio.porta.play()
+
+                        # guardando as vidas antes de trocar de fase
+                        vidas_restantes = fase_atual.vidas
+
+                        def proxima_fase():
+                            nonlocal fase_atual
+                            if fase_atual.numero_fase == 1:
+                                fase_atual = fase2
+                            else:
+                                fase_atual = fase3
+
+                            # a próxima fase começa com as vidas que sobraram
+                            fase_atual.reiniciar(vidas_restantes)
+
+                            jogador.x = X_JOGADOR
+                            jogador.y = Y_JOGADOR
+
+                        transicao.iniciar("pokemon", proxima_fase)
+
+                elif fase_atual.estado == "morte":
+                    # sem vidas e sem reinícios: tela de derrota
                     estado_jogo = "fim"
-
-                    # para a música de fundo e toca a de vitória
-                    pygame.mixer.music.fadeout(300)
-                    audio.vitoria.play()
-                    voltar_musica = True
-
                     tela_final = TelaFinal(
-                        "vitoria",
-                        "Você passou pelas 3 fases!",
+                        "derrota",
+                        f"Você não passou da fase {fase_atual.numero_fase} - sala {fase_atual.nome_sala}",
                         estatisticas
                     )
-                else:
-                    audio.porta.play()
 
-                    # guardando as vidas antes de trocar de fase
-                    vidas_restantes = fase_atual.vidas
-
-                    if fase_atual.numero_fase == 1:
-                        fase_atual = fase2
-                    elif fase_atual.numero_fase == 2:
-                        fase_atual = fase3
-
-                    # a próxima fase começa com as vidas que sobraram
-                    fase_atual.reiniciar(vidas_restantes)
-
-                    jogador.x = X_JOGADOR
-                    jogador.y = Y_JOGADOR
-
-            elif fase_atual.estado == "morte":
-                # sem vidas e sem reinícios: tela de derrota
-                estado_jogo = "fim"
-                tela_final = TelaFinal(
-                    "derrota",
-                    f"Você não passou da fase {fase_atual.numero_fase} - sala {fase_atual.nome_sala}",
-                    estatisticas
-                )
-
-        # TELA FINAL (vitória ou derrota)
-        else:
-            # quando acabar, a música de fundo volta aos poucos
-            if voltar_musica and not pygame.mixer.get_busy():
-                pygame.mixer.music.play(-1, fade_ms=2000)
-                voltar_musica = False
-
-            acao = tela_final.atualizar(tela, eventos)
-
-            if acao == "reiniciar":
-                # se a musica de vitoria ainda estiver tocando, corta e volta a música
-                if voltar_musica:
-                    audio.vitoria.stop()
-                    pygame.mixer.music.play(-1)
+            # TELA FINAL (vitória ou derrota)
+            else:
+                # quando acabar, a música de fundo volta aos poucos
+                if voltar_musica and not pygame.mixer.get_busy():
+                    pygame.mixer.music.play(-1, fade_ms=2000)
                     voltar_musica = False
-                # começa tudo do zero
-                for chave in estatisticas:
-                    estatisticas[chave] = 0
 
-                fase1 = Fase(1, estatisticas, audio)
-                fase2 = Fase(2, estatisticas, audio)
-                fase3 = Fase(3, estatisticas, audio)
-                fase_atual = fase1
-                jogador.x = X_JOGADOR
-                jogador.y = Y_JOGADOR
-                estado_jogo = "jogando"
+                acao = tela_final.atualizar(tela, eventos)
 
-            elif acao == "sair":
-                rodando = False
+                if acao == "reiniciar":
+                    # se a musica de vitoria ainda estiver tocando, corta e volta a música
+                    if voltar_musica:
+                        audio.vitoria.stop()
+                        pygame.mixer.music.play(-1)
+                        voltar_musica = False
+                    # começa tudo do zero, com a transição inicial (íris)
+                    def recomecar_jogo():
+                        nonlocal fase1, fase2, fase3, fase_atual, estado_jogo
+                        for chave in estatisticas:
+                            estatisticas[chave] = 0
+
+                        fase1 = Fase(1, estatisticas, audio, transicao)
+                        fase2 = Fase(2, estatisticas, audio, transicao)
+                        fase3 = Fase(3, estatisticas, audio, transicao)
+                        fase_atual = fase1
+                        jogador.x = X_JOGADOR
+                        jogador.y = Y_JOGADOR
+                        estado_jogo = "jogando"
+
+                    transicao.iniciar("pokemon", recomecar_jogo)
+
+                elif acao == "sair":
+                    rodando = False
+
+        # desenha a transição por cima de tudo
+        transicao.atualizar(tela)
 
         pygame.display.flip()
         clock.tick(FPS)

@@ -18,9 +18,10 @@ from constantes import (VEL_LETRA_FASE1, VEL_LETRA_FASE2, VEL_LETRA_FASE3, PALAV
 )
 
 class Fase:
-    def __init__(self, numero_fase, estatisticas=None, audio=None):
+    def __init__(self, numero_fase, estatisticas=None, audio=None, transicao=None):
         self.numero_fase = numero_fase
         self.audio = audio
+        self.transicao = transicao
 
         # Estatísticas acumuladas durante a partida
         self.estatisticas = estatisticas if estatisticas is not None else {
@@ -316,7 +317,11 @@ class Fase:
                     self.indice_dialogo += 1
                     # Verifica se terminou todas as falas
                     if self.indice_dialogo >= len(self.dialogos):
-                        self.entrar_desafio(tela)
+                        # transição estilo início de batalha antes do desafio
+                        if self.transicao is not None:
+                            self.transicao.iniciar("batalha", lambda: self.entrar_desafio(tela))
+                        else:
+                            self.entrar_desafio(tela)
 
         # ESTADO 4: DESAFIO
         elif self.estado == "desafio":
@@ -562,8 +567,15 @@ class Fase:
             self.desenhar_caixa(tela, f"Você possui {self.reinicios} reinícios restantes!")
 
             if pressionou_e:
-                self.iniciar_desafio()
-                self.entrar_desafio(tela)
+                def recomecar():
+                    self.iniciar_desafio()
+                    self.entrar_desafio(tela)
+
+                # transição estilo início de batalha também ao reiniciar o desafio
+                if self.transicao is not None:
+                    self.transicao.iniciar("batalha", recomecar)
+                else:
+                    recomecar()
 
         # ESTADO 8: MORTE (sem mais reinícios)
         elif self.estado == "morte":
