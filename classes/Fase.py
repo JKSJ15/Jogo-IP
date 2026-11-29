@@ -87,6 +87,8 @@ class Fase:
         self.tempo_entrada = pygame.time.get_ticks()
         self.dialogos = []
         self.indice_dialogo = 0
+        self.inicio_fala = 0        # momento (ms) em que a fala atual começou a ser digitada
+        self.vel_digitacao = 30     # ms por letra (menor = mais rápido)
 
         # Fontes
         self.fonte = pygame.font.Font(None, 30)
@@ -129,7 +131,22 @@ class Fase:
             y - 42,
             cor_texto=(255, 220, 100)
         )
-        self.desenhar_caixa(tela, texto)
+        self.desenhar_caixa(tela, texto, self.caracteres_visiveis())
+
+    # começa a digitar a fala atual do zero
+    def iniciar_fala(self):
+        self.inicio_fala = pygame.time.get_ticks()
+
+    def caracteres_visiveis(self):
+        return (pygame.time.get_ticks() - self.inicio_fala) // self.vel_digitacao
+
+    # verifica se a fala atual já foi toda digitada
+    def fala_completa(self):
+        return self.caracteres_visiveis() >= len(self.dialogos[self.indice_dialogo])
+
+    def completar_fala(self):
+        texto = self.dialogos[self.indice_dialogo]
+        self.inicio_fala = pygame.time.get_ticks() - len(texto) * self.vel_digitacao
 
     # reinicia a fase
     def reiniciar(self, vidas=None):
@@ -189,7 +206,7 @@ class Fase:
         return linhas
 
     # desenha caixa de texto
-    def desenhar_caixa(self, tela, texto):
+    def desenhar_caixa(self, tela, texto, limite=None):
         largura = 700
         altura = 100
         x = (tela.get_width() - largura) // 2
@@ -197,9 +214,17 @@ class Fase:
         pygame.draw.rect(tela, (20, 20, 40), (x, y, largura, altura), border_radius=10)
         pygame.draw.rect(tela, (255, 255, 255), (x, y, largura, altura), 3, border_radius=10)
         linhas = self.quebrar_texto(texto, self.fonte, largura - 40)
+        restante = limite
         for i, linha in enumerate(linhas):
+            # se tem limite, mostra só as letras que já foram "digitadas"
+            if restante is not None:
+                parte = linha[:restante]
+                restante = max(0, restante - len(linha) - 1)  # -1 por causa do espaço entre as linhas
+                linha = parte
             self.desenhar_texto(tela, linha, self.fonte, x + 20, y + 15 + i * self.fonte.get_linesize())
-        self.desenhar_texto(tela, "Pressione E", self.fonte_pequena, x + largura - 140, y + 70, (255, 220, 100))
+        # "Pressione E" só aparece quando a fala terminou de ser digitada
+        if limite is None or limite >= len(texto):
+            self.desenhar_texto(tela, "Pressione E", self.fonte_pequena, x + largura - 140, y + 70, (255, 220, 100))
 
     # desenha nome da tela ao iniciar
     def desenhar_nome_sala(self, tela):
@@ -304,6 +329,7 @@ class Fase:
                         self.dialogos = [self.dialogos]
 
                     self.indice_dialogo = 0
+                    self.iniciar_fala()
                     self.estado = "dialogo"
 
         # ESTADO 3: DIÁLOGO
@@ -311,10 +337,13 @@ class Fase:
             self.professor.desenhar(tela)
             if self.indice_dialogo < len(self.dialogos):
                 self.desenhar_fala_professor(tela, self.dialogos[self.indice_dialogo])
-                if pressionou_e:
+                if pressionou_e and not self.fala_completa():
+                    self.completar_fala()
+                elif pressionou_e:
                     if self.audio is not None:
                         self.audio.dialogo.play()
                     self.indice_dialogo += 1
+                    self.iniciar_fala()
                     # Verifica se terminou todas as falas
                     if self.indice_dialogo >= len(self.dialogos):
                         if self.audio is not None:
@@ -392,6 +421,7 @@ class Fase:
                                 self.dialogos = [self.dialogo_pos_fase]
 
                             self.indice_dialogo = 0
+                            self.iniciar_fala()
                             self.ocultar_jogador = True
                             self.sair_desafio()
                             self.estado = "dialogo pos fase"
@@ -521,10 +551,13 @@ class Fase:
 
             if self.indice_dialogo < len(self.dialogos):
                 self.desenhar_fala_professor(tela, self.dialogos[self.indice_dialogo])
-                if pressionou_e:
+                if pressionou_e and not self.fala_completa():
+                    self.completar_fala()
+                elif pressionou_e:
                     if self.audio is not None:
                         self.audio.dialogo.play()
                     self.indice_dialogo += 1
+                    self.iniciar_fala()
 
                     if self.indice_dialogo >= len(self.dialogos):
                         self.dialogos = []
