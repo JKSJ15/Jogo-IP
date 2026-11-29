@@ -366,9 +366,12 @@ class Fase:
                     if letra.proibida:
                         # pegou palavra proibida: perde 1 vida
                         self.estatisticas["palavras_proibidas"] += 1
-                        if self.audio is not None:
-                            self.audio.proibida.play()
                         self.vidas -= 1
+                        if self.audio is not None:
+                            if self.vidas <= 0:
+                                self.audio.sem_vida.play()
+                            else:
+                                self.audio.proibida.play()
                         if self.vidas <= 0:
                             self.sair_desafio()
                             self.estado = "derrota"
