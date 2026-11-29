@@ -317,6 +317,8 @@ class Fase:
                     self.indice_dialogo += 1
                     # Verifica se terminou todas as falas
                     if self.indice_dialogo >= len(self.dialogos):
+                        if self.audio is not None:
+                            self.audio.transicao.play()
                         # transição estilo início de batalha antes do desafio
                         if self.transicao is not None:
                             self.transicao.iniciar("batalha", lambda: self.entrar_desafio(tela))
@@ -367,11 +369,13 @@ class Fase:
                         # pegou palavra proibida: perde 1 vida
                         self.estatisticas["palavras_proibidas"] += 1
                         self.vidas -= 1
+
                         if self.audio is not None:
                             if self.vidas <= 0:
                                 self.audio.sem_vida.play()
                             else:
                                 self.audio.proibida.play()
+
                         if self.vidas <= 0:
                             self.sair_desafio()
                             self.estado = "derrota"
@@ -568,12 +572,12 @@ class Fase:
         elif self.estado == "reiniciando":
             self.desenhar_hud(tela)
             self.desenhar_caixa(tela, f"Você possui {self.reinicios} reinícios restantes!")
-
             if pressionou_e:
+                if self.audio is not None:
+                    self.audio.transicao.play()
                 def recomecar():
                     self.iniciar_desafio()
                     self.entrar_desafio(tela)
-
                 # transição estilo início de batalha também ao reiniciar o desafio
                 if self.transicao is not None:
                     self.transicao.iniciar("batalha", recomecar)
