@@ -158,6 +158,9 @@ def main():
                 elif fase_atual.estado == "morte":
                     # sem vidas e sem reinícios: tela de derrota
                     estado_jogo = "fim"
+                    pygame.mixer.music.fadeout(300)
+                    audio.derrota.play()
+                    voltar_musica = True
                     tela_final = TelaFinal(
                         "derrota",
                         f"Você não passou da fase {fase_atual.numero_fase} - sala {fase_atual.nome_sala}",
@@ -177,6 +180,7 @@ def main():
                     # se a musica de vitoria ainda estiver tocando, corta e volta a música
                     if voltar_musica:
                         audio.vitoria.stop()
+                        audio.derrota.stop()
                         pygame.mixer.music.play(-1)
                         voltar_musica = False
                     # começa tudo do zero, com a transição inicial (íris)

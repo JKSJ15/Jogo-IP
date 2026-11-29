@@ -12,6 +12,8 @@ class Audio:
         self.dialogo = pygame.mixer.Sound("assets/sons/dialogo.ogg")
         self.porta = pygame.mixer.Sound("assets/sons/porta.ogg")
         self.vitoria = pygame.mixer.Sound("assets/sons/vitoria.ogg")
+        self.sem_vida = pygame.mixer.Sound("assets/sons/sem_vida.ogg")
+        self.derrota = pygame.mixer.Sound("assets/sons/derrota.wav")
 
         self.permitida.set_volume(0.5)
         self.proibida.set_volume(0.6)
@@ -23,3 +25,5 @@ class Audio:
         self.dialogo.set_volume(0.5)
         self.porta.set_volume(0.5)
         self.vitoria.set_volume(0.6)
+        self.sem_vida.set_volume(0.6)
+        self.derrota.set_volume(0.6)
