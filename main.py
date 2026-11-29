@@ -67,6 +67,16 @@ def main():
     tela_inicial = TelaInicial()
     tela_final = TelaFinal("vitoria")
     voltar_musica = False
+    musica_atual = "fundo"
+    def trocar_musica(nome):
+        nonlocal musica_atual
+
+        if musica_atual != nome:
+            pygame.mixer.music.stop()
+            pygame.mixer.music.load(f"assets/sons/{nome}.mp3")
+            pygame.mixer.music.set_volume(0.3)
+            pygame.mixer.music.play(-1)
+            musica_atual = nome
 
     # Loop principal
     while rodando:
@@ -118,6 +128,11 @@ def main():
             # EXECUÇÃO DA FASE
             elif estado_jogo == "jogando":
                 venceu = fase_atual.iniciar(tela, teclas, jogador, eventos)
+                # Alterna a trilha conforme o estado da fase
+                if fase_atual.estado in ("desafio", "derrota", "reiniciando"):
+                    trocar_musica("fundo_desafio")
+                elif fase_atual.estado != "morte":
+                    trocar_musica("fundo")
 
                 if venceu:
                     if fase_atual.numero_fase == 3:
@@ -171,7 +186,10 @@ def main():
             else:
                 # quando acabar, a música de fundo volta aos poucos
                 if voltar_musica and not pygame.mixer.get_busy():
+                    pygame.mixer.music.load("assets/sons/fundo.mp3")
+                    pygame.mixer.music.set_volume(0.3)
                     pygame.mixer.music.play(-1, fade_ms=2000)
+                    musica_atual = "fundo"
                     voltar_musica = False
 
                 acao = tela_final.atualizar(tela, eventos)
@@ -181,7 +199,10 @@ def main():
                     if voltar_musica:
                         audio.vitoria.stop()
                         audio.derrota.stop()
+                        pygame.mixer.music.load("assets/sons/fundo.mp3")
+                        pygame.mixer.music.set_volume(0.3)
                         pygame.mixer.music.play(-1)
+                        musica_atual = "fundo"
                         voltar_musica = False
                     # começa tudo do zero, com a transição inicial (íris)
                     def recomecar_jogo():
