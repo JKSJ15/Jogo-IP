@@ -153,7 +153,10 @@ def main():
             elif estado_jogo == "jogando":
                 venceu = fase_atual.iniciar(tela, teclas, jogador, eventos)
                 # Alterna a trilha conforme o estado da fase
-                if fase_atual.estado in ("desafio", "derrota", "reiniciando"):
+                if audio.vitoria_fase.get_num_channels() > 0:
+                    pygame.mixer.music.stop()
+                    musica_atual = None
+                elif fase_atual.estado in ("desafio", "derrota", "reiniciando"):
                     trocar_musica("fundo_desafio")
                 elif fase_atual.estado != "morte":
                     trocar_musica("fundo")
@@ -191,7 +194,7 @@ def main():
 
                             jogador.x = X_JOGADOR
                             jogador.y = Y_JOGADOR
-
+                        
                         transicao.iniciar("pokemon", proxima_fase)
 
                 elif fase_atual.estado == "morte":
