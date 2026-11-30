@@ -6,6 +6,7 @@ from classes.TelaFinal import TelaFinal
 from classes.TelaInicial import TelaInicial
 from classes.TelaPersonagem import TelaPersonagem
 from classes.Transicao import Transicao
+from classes.MenuPausa import MenuPausa
 from uteis.colisao import checar_colisao
 from uteis.audio import Audio
 from constantes import (
@@ -72,6 +73,7 @@ def main():
     estado_jogo = "inicio"
     tela_inicial = TelaInicial()
     tela_final = TelaFinal("vitoria")
+    menu_pausa = MenuPausa()
     voltar_musica = False
     musica_atual = "fundo"
     def trocar_musica(nome):
@@ -84,6 +86,24 @@ def main():
             pygame.mixer.music.play(-1)
             musica_atual = nome
 
+    # recomeça a partida do zero; destino = "menu" (tela inicial) ou "reiniciar" (fase 1)
+    def recomecar_jogo(destino):
+        nonlocal fase1, fase2, fase3, fase_atual, estado_jogo
+        for chave in estatisticas:
+            estatisticas[chave] = 0
+
+        fase1 = Fase(1, estatisticas, audio, transicao)
+        fase2 = Fase(2, estatisticas, audio, transicao)
+        fase3 = Fase(3, estatisticas, audio, transicao)
+        fase_atual = fase1
+        jogador.x = X_JOGADOR
+        jogador.y = Y_JOGADOR
+        if destino == "menu":
+            trocar_musica("fundo")
+            estado_jogo = "inicio"
+        else:
+            estado_jogo = "jogando"
+
     # Loop principal
     while rodando:
         eventos = pygame.event.get()
@@ -95,8 +115,6 @@ def main():
 
         # Capturar teclas pressionadas
         teclas = pygame.key.get_pressed()
-        if teclas[pygame.K_ESCAPE]:
-            rodando = False
         tela.fill((30, 30, 30))
 
         # a lógica do jogo fica pausada enquanto a tela está sendo coberta
@@ -187,6 +205,32 @@ def main():
                         f"Você não passou da fase {fase_atual.numero_fase} - sala {fase_atual.nome_sala}",
                         estatisticas
                     )
+                # PAUSA: clique na engrenagem ou ESC (não pausa durante as transições)
+                if estado_jogo == "jogando" and not transicao.ativa:
+                    if menu_pausa.pediu_pausa(eventos):
+                        menu_pausa.abrir(tela)
+                        pygame.mixer.music.pause()
+                        audio.clique.play()
+                        estado_jogo = "pausado"
+                    else:
+                        menu_pausa.desenhar_botao(tela)
+
+            # JOGO PAUSADO
+            elif estado_jogo == "pausado":
+                acao = menu_pausa.atualizar(tela, eventos)
+
+                if acao == "continuar":
+                    audio.clique.play()
+                    pygame.mixer.music.unpause()
+                    # desconta o tempo parado dos timers da fase
+                    fase_atual.compensar_pausa(menu_pausa.tempo_pausado())
+                    estado_jogo = "jogando"
+
+                elif acao in ("reiniciar", "menu"):
+                    audio.clique.play()
+                    pygame.mixer.music.unpause()
+                    # destino=acao guarda a opção escolhida para quando a transição chamar a função
+                    transicao.iniciar("pokemon", lambda destino=acao: recomecar_jogo(destino))
 
             # TELA FINAL (vitória ou derrota)
             else:
@@ -211,23 +255,7 @@ def main():
                         musica_atual = "fundo"
                         voltar_musica = False
                     # começa tudo do zero, com a transição inicial (íris)
-                    def recomecar_jogo():
-                        nonlocal fase1, fase2, fase3, fase_atual, estado_jogo
-                        for chave in estatisticas:
-                            estatisticas[chave] = 0
-
-                        fase1 = Fase(1, estatisticas, audio, transicao)
-                        fase2 = Fase(2, estatisticas, audio, transicao)
-                        fase3 = Fase(3, estatisticas, audio, transicao)
-                        fase_atual = fase1
-                        jogador.x = X_JOGADOR
-                        jogador.y = Y_JOGADOR
-                        if acao == "menu":
-                            estado_jogo = "inicio"
-                        else:
-                            estado_jogo = "jogando"
-
-                    transicao.iniciar("pokemon", recomecar_jogo)
+                    transicao.iniciar("pokemon", lambda destino=acao: recomecar_jogo(destino))
 
                 elif acao == "sair":
                     rodando = False
