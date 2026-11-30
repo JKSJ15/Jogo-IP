@@ -200,7 +200,7 @@ def main():
 
                 acao = tela_final.atualizar(tela, eventos)
 
-                if acao == "reiniciar":
+                if acao in ("reiniciar", "menu"):
                     # se a musica de vitoria ainda estiver tocando, corta e volta a música
                     if voltar_musica:
                         audio.vitoria.stop()
@@ -222,7 +222,10 @@ def main():
                         fase_atual = fase1
                         jogador.x = X_JOGADOR
                         jogador.y = Y_JOGADOR
-                        estado_jogo = "jogando"
+                        if acao == "menu":
+                            estado_jogo = "inicio"
+                        else:
+                            estado_jogo = "jogando"
 
                     transicao.iniciar("pokemon", recomecar_jogo)
 

@@ -30,8 +30,8 @@ class TelaFinal:
         largura = 320
         altura = 60
         x = (LARGURA_TELA - largura) // 2
-        for i in range(2):
-            self.botoes.append(pygame.Rect(x, 470 + i * 85, largura, altura))
+        for i in range(3):
+            self.botoes.append(pygame.Rect(x, 470 + i * 70, largura, altura))
 
         # Partículas: confetes na vitória, palavras proibidas caindo na derrota
         if self.tipo == "vitoria":
@@ -145,13 +145,15 @@ class TelaFinal:
     def escolher(self):
         if self.etapa == "resumo":
             self.etapa = "menu"
-            self.opcoes = ["Jogar de novo", "Sair"]
+            self.opcoes = ["Jogar de novo", "Menu principal", "Sair"]
             self.selecionada = 0
             self.tempo_inicio = pygame.time.get_ticks()
             return ""
 
         if self.selecionada == 0:
             return "reiniciar"
+        elif self.selecionada == 1:
+            return "menu"
         return "sair"
 
     # roda a tela final; devolve "", "reiniciar" ou "sair"
