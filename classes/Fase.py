@@ -444,6 +444,8 @@ class Fase:
                                 self.ultimo_spawn = pygame.time.get_ticks()
 
                             # transição de vitória (clarão branco) antes do diálogo pós-fase
+                            if self.audio is not None:
+                                self.audio.vitoria_fase.play()
                             if self.transicao is not None:
                                 self.transicao.iniciar("clarao", terminar_desafio)
                             else:
