@@ -168,6 +168,15 @@ class Fase:
         self.indice_dialogo = 0
         self.ultimo_spawn = pygame.time.get_ticks()
 
+    # empurra os tempos da fase para frente, para a pausa não "gastar" timers nem efeitos
+    def compensar_pausa(self, duracao):
+        self.tempo_entrada += duracao
+        self.inicio_fala += duracao
+        self.ultimo_spawn += duracao
+        self.tempo_aviso += duracao
+        self.fim_lentidao += duracao
+        self.fim_efeito_queda += duracao
+
     # desenha texto na tela
     def desenhar_texto(self, tela, texto, fonte, x, y, cor=(255, 255, 255)):
         imagem = fonte.render(texto, True, cor)
@@ -244,7 +253,7 @@ class Fase:
 
         # contador de palavras coletadas
         texto = f"Palavras: {self.frases_coletadas}/{self.meta_fase}"
-        self.desenhar_texto(tela, texto, self.fonte, 20, 15)
+        self.desenhar_texto(tela, texto, self.fonte, 60, 15)
 
         # corações: vermelho = vida que ainda tem, cinza = vida perdida
         x_inicial = tela.get_width() - 40 * VIDAS_INICIAIS - 20
