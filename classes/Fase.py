@@ -255,15 +255,15 @@ class Fase:
                 cor = CINZA
             desenhar_coracao(tela, x_inicial + i * 40, 12, 28, cor)
 
-    # move uma letra; se raio/relógio estiver ativo, a queda muda de velocidade
-    def mover_letra(self, letra, tempo_atual):
+    # move um coletável; se raio/relógio estiver ativo, a queda muda de velocidade
+    def mover_coletavel(self, coletavel, tempo_atual):
         if tempo_atual < self.fim_efeito_queda:
-            vel = letra.velocidade
-            letra.velocidade = vel * self.fator_queda
-            letra.mover()
-            letra.velocidade = vel
+            vel = coletavel.velocidade
+            coletavel.velocidade = vel * self.fator_queda
+            coletavel.mover()
+            coletavel.velocidade = vel
         else:
-            letra.mover()
+            coletavel.mover()
 
     # inicia desafio
     def iniciar_desafio(self):
@@ -388,7 +388,7 @@ class Fase:
                 if self.estado != "desafio":
                     continue
 
-                self.mover_letra(letra, tempo_atual)
+                self.mover_coletavel(letra, tempo_atual)
                 letra.desenhar(tela)
 
                 if checar_colisao(jogador, letra):
@@ -449,7 +449,7 @@ class Fase:
                 if self.estado != "desafio":
                     continue
 
-                coracao.mover()
+                self.mover_coletavel(coracao, tempo_atual)
                 coracao.desenhar(tela)
 
                 if checar_colisao(jogador, coracao):
@@ -474,7 +474,7 @@ class Fase:
                 if self.estado != "desafio":
                     continue
 
-                sapato.mover()
+                self.mover_coletavel(sapato, tempo_atual)
                 sapato.desenhar(tela)
 
                 if checar_colisao(jogador, sapato):
@@ -502,7 +502,7 @@ class Fase:
                 if self.estado != "desafio":
                     continue
 
-                raio.mover()
+                self.mover_coletavel(raio, tempo_atual)
                 raio.desenhar(tela)
 
                 if checar_colisao(jogador, raio):
@@ -513,7 +513,7 @@ class Fase:
 
                     self.fator_queda = FATOR_RAPIDEZ
                     self.fim_efeito_queda = tempo_atual + DURACAO_RAPIDEZ
-                    self.texto_aviso = "Letras rápidas!"
+                    self.texto_aviso = "Coletáveis rápidos!"
                     self.tempo_aviso = tempo_atual
 
                 # raio chegou no chão sem ninguém pegar: some
@@ -525,7 +525,7 @@ class Fase:
                 if self.estado != "desafio":
                     continue
 
-                relogio.mover()
+                self.mover_coletavel(relogio, tempo_atual)
                 relogio.desenhar(tela)
 
                 if checar_colisao(jogador, relogio):
@@ -535,7 +535,7 @@ class Fase:
                         self.audio.relogio.play()
                     self.fator_queda = FATOR_RELOGIO
                     self.fim_efeito_queda = tempo_atual + DURACAO_RELOGIO
-                    self.texto_aviso = "Letras lentas!"
+                    self.texto_aviso = "Coletáveis lentos!"
                     self.tempo_aviso = tempo_atual
 
                 # relógio chegou no chão sem ninguém pegar: some
