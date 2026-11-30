@@ -415,22 +415,30 @@ class Fase:
                             self.audio.permitida.play()
                         self.frases_coletadas += 1
                         if self.frases_coletadas >= self.meta_fase:
-                            if isinstance(self.dialogo_pos_fase, list):
-                                self.dialogos = list(self.dialogo_pos_fase)
-                            else:
-                                self.dialogos = [self.dialogo_pos_fase]
+                            # o que acontece quando termina o desafio (roda no meio da transição)
+                            def terminar_desafio():
+                                if isinstance(self.dialogo_pos_fase, list):
+                                    self.dialogos = list(self.dialogo_pos_fase)
+                                else:
+                                    self.dialogos = [self.dialogo_pos_fase]
 
-                            self.indice_dialogo = 0
-                            self.iniciar_fala()
-                            self.ocultar_jogador = True
-                            self.sair_desafio()
-                            self.estado = "dialogo pos fase"
-                            self.letras = []
-                            self.coracoes = []
-                            self.sapatos = []
-                            self.raios = []
-                            self.relogios = []
-                            self.ultimo_spawn = pygame.time.get_ticks()
+                                self.indice_dialogo = 0
+                                self.iniciar_fala()
+                                self.ocultar_jogador = True
+                                self.sair_desafio()
+                                self.estado = "dialogo pos fase"
+                                self.letras = []
+                                self.coracoes = []
+                                self.sapatos = []
+                                self.raios = []
+                                self.relogios = []
+                                self.ultimo_spawn = pygame.time.get_ticks()
+
+                            # transição de vitória (clarão branco) antes do diálogo pós-fase
+                            if self.transicao is not None:
+                                self.transicao.iniciar("clarao", terminar_desafio)
+                            else:
+                                terminar_desafio()
 
                 # palavra chegou no chão sem ninguém pegar: some
                 elif letra.saiu_da_tela():

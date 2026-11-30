@@ -59,8 +59,18 @@ class Transicao:
     def _desenhar(self, tela, p, com_flash):
         if self.estilo == "batalha":
             self._batalha(tela, p, com_flash)
+        elif self.estilo == "clarao":
+            self._clarao(tela, p)
         else:
             self._iris(tela, p)
+
+    # tela vai ficando branca aos poucos (clarão de vitória) e depois clareia de volta
+    def _clarao(self, tela, p):
+        largura, altura = tela.get_size()
+        cobertura = pygame.Surface((largura, altura))
+        cobertura.fill((255, 255, 255))
+        cobertura.set_alpha(int(p * 255))
+        tela.blit(cobertura, (0, 0))
 
     def _iris(self, tela, p):
         largura, altura = tela.get_size()
