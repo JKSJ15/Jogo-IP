@@ -604,10 +604,7 @@ class Fase:
                     self.estado = "morte"
 
             elif pressionou_q:
-                self.frases_coletadas = 0
-                self.vidas = self.vidas_inicio
-                self.indice_dialogo = 0
-                self.estado = "exploracao"
+                self.estado = "morte"
 
         # ESTADO 7: REINICIANDO (usou reinicio)
         elif self.estado == "reiniciando":
