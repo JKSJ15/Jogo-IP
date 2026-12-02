@@ -76,6 +76,7 @@ def main():
     menu_pausa = MenuPausa()
     voltar_musica = False
     musica_atual = "fundo"
+    inicio_partida = 0
     def trocar_musica(nome):
         nonlocal musica_atual
 
@@ -88,7 +89,7 @@ def main():
 
     # recomeça a partida do zero; destino = "menu" (tela inicial) ou "reiniciar" (fase 1)
     def recomecar_jogo(destino):
-        nonlocal fase1, fase2, fase3, fase_atual, estado_jogo
+        nonlocal fase1, fase2, fase3, fase_atual, estado_jogo, inicio_partida
         for chave in estatisticas:
             estatisticas[chave] = 0
 
@@ -102,6 +103,7 @@ def main():
             trocar_musica("fundo")
             estado_jogo = "inicio"
         else:
+            inicio_partida = pygame.time.get_ticks()
             estado_jogo = "jogando"
 
     # Loop principal
@@ -140,8 +142,9 @@ def main():
                     skin = tela_personagem.skin_escolhida()
 
                     def comecar_fase1():
-                        nonlocal estado_jogo
+                        nonlocal estado_jogo, inicio_partida           
                         jogador.definir_skin(skin)
+                        inicio_partida = pygame.time.get_ticks()
                         fase_atual.reiniciar()   # zera o timer de "entrada"
                         estado_jogo = "jogando"
 
@@ -174,7 +177,8 @@ def main():
                         tela_final = TelaFinal(
                             "vitoria",
                             "Você passou pelas 3 fases!",
-                            estatisticas
+                            estatisticas,
+                            pygame.time.get_ticks() - inicio_partida
                         )
                     else:
                         audio.porta.play()
@@ -206,7 +210,8 @@ def main():
                     tela_final = TelaFinal(
                         "derrota",
                         f"Você não passou da fase {fase_atual.numero_fase} - sala {fase_atual.nome_sala}",
-                        estatisticas
+                        estatisticas,
+                        pygame.time.get_ticks() - inicio_partida
                     )
                 # PAUSA: clique na engrenagem ou ESC (não pausa durante as transições)
                 if estado_jogo == "jogando" and not transicao.ativa:
@@ -227,6 +232,7 @@ def main():
                     pygame.mixer.music.unpause()
                     # desconta o tempo parado dos timers da fase
                     fase_atual.compensar_pausa(menu_pausa.tempo_pausado())
+                    inicio_partida += menu_pausa.tempo_pausado()
                     estado_jogo = "jogando"
 
                 elif acao in ("reiniciar", "menu"):

@@ -8,9 +8,10 @@ PALAVRAS_DERROTA = ["BREAK", "NONE", "XOR", "NAND", "NIVAN", "GLOBAL", "CONTINUE
 
 
 class TelaFinal:
-    def __init__(self, tipo, info="", estatisticas=None):
+    def __init__(self, tipo, info="", estatisticas=None, tempo=0):
         self.tipo = tipo          # Representa a vitoria ou derrota do jogador
         self.info = info
+        self.tempo = tempo        # duração da partida em milissegundos
         self.etapa = "resumo"
         self.opcoes = ["Continue"]
         self.selecionada = 0
@@ -98,10 +99,19 @@ class TelaFinal:
             info = self.fonte_texto.render(self.info, True, (200, 200, 200))
             tela.blit(info, info.get_rect(center=(LARGURA_TELA // 2, 305)))
 
+        # tempo total da partida no formato MM:SS
+        if self.tempo > 0:
+            segundos_totais = self.tempo // 1000
+            minutos = segundos_totais // 60
+            segundos = segundos_totais % 60
+            texto_tempo = f"Tempo: {minutos:02d}:{segundos:02d}"
+            imagem_tempo = self.fonte_texto.render(texto_tempo, True, AMARELO)
+            tela.blit(imagem_tempo, imagem_tempo.get_rect(center=(LARGURA_TELA // 2, 340)))
+
     # exibe as estatísticas acumuladas durante a partida
     def desenhar_resumo(self, tela):
         titulo = self.fonte_texto.render("Resumo da jornada", True, BRANCO)
-        tela.blit(titulo, titulo.get_rect(center=(LARGURA_TELA // 2, 350)))
+        tela.blit(titulo, titulo.get_rect(center=(LARGURA_TELA // 2, 380)))
 
         itens = [
             ("Palavras permitidas", "palavras_permitidas"),
@@ -118,7 +128,7 @@ class TelaFinal:
             linha = i // 2
             valor = self.estatisticas.get(chave, 0)
             texto = self.fonte_pequena.render(f"{nome}: {valor}", True, BRANCO)
-            texto_rect = texto.get_rect(center=(posicoes_x[coluna], 390 + linha * 25))
+            texto_rect = texto.get_rect(center=(posicoes_x[coluna], 412 + linha * 22))
             tela.blit(texto, texto_rect)
 
     # botões; o selecionado fica amarelo
