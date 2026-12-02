@@ -25,6 +25,7 @@ class TelaFinal:
         self.fonte_texto = pygame.font.Font(None, 34)
         self.fonte_opcao = pygame.font.Font(None, 40)
         self.fonte_pequena = pygame.font.Font(None, 24)
+        self.fonte_resumo = pygame.font.Font(None, 28)
 
         # Botões
         self.botoes = []
@@ -33,6 +34,7 @@ class TelaFinal:
         x = (LARGURA_TELA - largura) // 2
         for i in range(3):
             self.botoes.append(pygame.Rect(x, 470 + i * 70, largura, altura))
+        self.botoes[0].y = 540
 
         # Partículas: confetes na vitória, palavras proibidas caindo na derrota
         if self.tipo == "vitoria":
@@ -128,7 +130,7 @@ class TelaFinal:
             linha = i // 2
             valor = self.estatisticas.get(chave, 0)
             texto = self.fonte_pequena.render(f"{nome}: {valor}", True, BRANCO)
-            texto_rect = texto.get_rect(center=(posicoes_x[coluna], 412 + linha * 22))
+            texto_rect = texto.get_rect(center=(posicoes_x[coluna], 420 + linha * 32))
             tela.blit(texto, texto_rect)
 
     # botões; o selecionado fica amarelo
@@ -156,6 +158,7 @@ class TelaFinal:
         if self.etapa == "resumo":
             self.etapa = "menu"
             self.opcoes = ["Jogar de novo", "Menu principal", "Sair"]
+            self.botoes[0].y = 470
             self.selecionada = 0
             self.tempo_inicio = pygame.time.get_ticks()
             return ""
